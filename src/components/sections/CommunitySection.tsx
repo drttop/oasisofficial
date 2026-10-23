@@ -23,6 +23,7 @@ const POSTS_PER_PAGE = 9;
 const COMMUNITY_CATEGORIES = [
   { id: 'all', label: '전체보기' },
   { id: '매거진', label: '매거진' },
+  { id: '호텔', label: '호텔' },
   { id: '유흥', label: '유흥' },
   { id: '맛집', label: '맛집' },
   { id: '핫플', label: '핫플' },
@@ -117,6 +118,7 @@ export const CommunitySection: React.FC = () => {
 
   const categoryColorMap: Record<string, string> = {
     매거진: 'bg-purple-100 text-purple-900 border-purple-300 font-bold',
+    호텔: 'bg-sky-100 text-sky-900 border-sky-300 font-bold',
     유흥: 'bg-rose-100 text-rose-900 border-rose-300 font-bold',
     맛집: 'bg-amber-100 text-amber-900 border-amber-300 font-bold',
     핫플: 'bg-emerald-100 text-emerald-900 border-emerald-300 font-bold',
@@ -169,32 +171,21 @@ export const CommunitySection: React.FC = () => {
         {/* Category Filter Tabs & Search Bar Controls */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
           {/* Category Filter Buttons */}
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
+          <div className="flex items-center justify-between sm:justify-start gap-1 sm:gap-2 overflow-x-auto pb-1 md:pb-0 scrollbar-none w-full md:w-auto">
             {COMMUNITY_CATEGORIES.map((cat) => {
               const isActive = selectedCategory === cat.id;
-              const count =
-                cat.id === 'all'
-                  ? uniqueCommunityPosts.length
-                  : uniqueCommunityPosts.filter((p) => p.category === cat.id).length;
               return (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => handleCategoryChange(cat.id)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
+                  className={`flex-1 sm:flex-initial text-center justify-center px-1.5 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] min-[380px]:text-xs sm:text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
                     isActive
                       ? 'bg-[#30308A] text-white shadow-md shadow-[#30308A]/25'
                       : 'bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900'
                   }`}
                 >
-                  <span>{cat.label}</span>
-                  <span
-                    className={`text-[10px] sm:text-[11px] px-1.5 py-0.2 rounded-full font-semibold ${
-                      isActive ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'
-                    }`}
-                  >
-                    {count}
-                  </span>
+                  {cat.label}
                 </button>
               );
             })}

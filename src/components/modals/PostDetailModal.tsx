@@ -50,6 +50,7 @@ export const PostDetailModal: React.FC = () => {
 
   const categoryColorMap: Record<string, string> = {
     매거진: 'bg-purple-50 text-purple-600 border-purple-200',
+    호텔: 'bg-sky-50 text-sky-700 border-sky-200',
     유흥: 'bg-rose-50 text-rose-600 border-rose-200',
     맛집: 'bg-amber-50 text-amber-600 border-amber-200',
     핫플: 'bg-emerald-50 text-emerald-600 border-emerald-200',

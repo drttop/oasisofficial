@@ -135,7 +135,7 @@ export interface PostMapLocation {
 
 export interface PostItem {
   id: string;
-  category: '매거진' | '유흥' | '맛집' | '핫플' | '프로모션' | string;
+  category: '매거진' | '호텔' | '유흥' | '맛집' | '핫플' | '프로모션' | string;
   title: string;
   author: string;
   date: string;

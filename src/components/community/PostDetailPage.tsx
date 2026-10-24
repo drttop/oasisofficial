@@ -21,12 +21,18 @@ import {
   ArrowUp,
   FileText,
   Sparkles,
+  Crown,
+  Compass,
+  Gift,
+  ArrowRight,
+  Building2,
 } from 'lucide-react';
 import { getPostUrl } from '../../utils/seo';
 import { isPhotoInContent, isMapInContent, FormattedPostContent } from '../../utils/postContent';
 import { GoogleMapEmbed } from './GoogleMapEmbed';
 import { getOptimizedImageUrl } from '../../utils/imageOptimizer';
 import { initialPosts } from '../../data/initialData';
+import { navigateToSection } from '../../utils/navigation';
 
 interface PostDetailPageProps {
   post: PostItem;
@@ -37,7 +43,7 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
   post,
   onBack,
 }) => {
-  const { posts, setSelectedPost, siteConfig, incrementPostView } = useSite();
+  const { posts, setSelectedPost, siteConfig, incrementPostView, setIsInquiryModalOpen, setActiveSection } = useSite();
   const [copied, setCopied] = useState(false);
 
   // Scroll to top instantly when post changes before paint
@@ -123,6 +129,23 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
   const currentIndex = posts.findIndex((p) => String(p.id) === String(post.id));
   const prevPost = currentIndex > 0 ? posts[currentIndex - 1] : null;
   const nextPost = currentIndex >= 0 && currentIndex < posts.length - 1 ? posts[currentIndex + 1] : null;
+
+  // Intercept click on in-article recommendation links for seamless SPA navigation
+  const handleArticleBodyClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const link = (e.target as HTMLElement).closest('a[data-post-id]') as HTMLAnchorElement | null;
+    if (link) {
+      const targetPostId = link.getAttribute('data-post-id');
+      if (targetPostId) {
+        e.preventDefault();
+        const targetPost = posts.find((p) => String(p.id) === String(targetPostId));
+        if (targetPost) {
+          setSelectedPost(targetPost);
+          incrementPostView(targetPost.id);
+          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        }
+      }
+    }
+  };
 
   return (
     <div className="w-full bg-white sm:bg-slate-50/70 min-h-screen py-0 sm:py-10 animate-in fade-in duration-200">
@@ -288,7 +311,10 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
             )}
 
             {/* Body Content with Full HTML, Tables, Inline Photos & Google Maps Support */}
-            <div className="text-slate-800 text-sm sm:text-base leading-relaxed font-sans">
+            <div
+              className="text-slate-800 text-sm sm:text-base leading-relaxed font-sans"
+              onClick={handleArticleBodyClick}
+            >
               <FormattedPostContent
                 content={post.content}
                 images={displayImages}
@@ -368,6 +394,117 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
                 ))}
               </div>
             )}
+
+            {/* SEO Internal Linking Hub: 오아시스 VIP 공식 주요 서비스 & 가이드 */}
+            <div className="pt-6 sm:pt-8 border-t border-slate-100 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                <div>
+                  <span className="text-[11px] font-bold tracking-wider uppercase text-[#30308A] block">
+                    OASIS VIP OFFICIAL HUBS
+                  </span>
+                  <h3 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <Crown className="w-4 h-4 text-[#E5B54F]" />
+                    <span>오아시스 VIP 공식 안내 & 관련 서비스 바로가기</span>
+                  </h3>
+                </div>
+                <span className="text-xs text-slate-400">13년 필리핀 현지 공인 직영 서비스</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+                {/* Hub Card 1: Casino Lineup */}
+                <a
+                  href="#casino"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setSelectedPost(null);
+                    setActiveSection('casino');
+                    navigateToSection('casino');
+                  }}
+                  className="group p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-indigo-50/40 hover:from-indigo-50/60 hover:to-indigo-100/50 border border-slate-200/80 hover:border-[#30308A]/40 transition-all shadow-2xs hover:shadow-xs flex flex-col justify-between text-inherit no-underline"
+                  title="필리핀 메이저 카지노 라인업 바로가기"
+                >
+                  <div className="space-y-2">
+                    <div className="w-9 h-9 rounded-xl bg-[#30308A]/10 text-[#30308A] flex items-center justify-center font-bold">
+                      <Building2 className="w-5 h-5 text-[#30308A]" />
+                    </div>
+                    <div>
+                      <h4 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-[#30308A] transition-colors flex items-center gap-1">
+                        메이저 카지노 라인업
+                        <ArrowRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#30308A]" />
+                      </h4>
+                      <p className="text-[11px] sm:text-xs text-slate-500 line-clamp-2 mt-1 leading-snug">
+                        오카다·솔레어·COD·뉴포트월드 VIP 정켓 살롱 및 하이리밋 테이블 안내
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-bold text-[#30308A] mt-3 inline-flex items-center gap-1">
+                    카지노 정보 확인하기 →
+                  </span>
+                </a>
+
+                {/* Hub Card 2: Promotion & Vouchers */}
+                <a
+                  href="#promotion"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setSelectedPost(null);
+                    setActiveSection('promotion');
+                    navigateToSection('promotion');
+                  }}
+                  className="group p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-amber-50/40 hover:from-amber-50/70 hover:to-amber-100/50 border border-slate-200/80 hover:border-amber-400/40 transition-all shadow-2xs hover:shadow-xs flex flex-col justify-between text-inherit no-underline"
+                  title="5성급 호텔 무료 숙박권 & 롤링 1.5% 프로모션 바로가기"
+                >
+                  <div className="space-y-2">
+                    <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
+                      <Gift className="w-5 h-5 text-amber-700" />
+                    </div>
+                    <div>
+                      <h4 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-amber-800 transition-colors flex items-center gap-1">
+                        VIP 프로모션 & 바우처
+                        <ArrowRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-amber-700" />
+                      </h4>
+                      <p className="text-[11px] sm:text-xs text-slate-500 line-clamp-2 mt-1 leading-snug">
+                        특급 호텔 스위트룸 무료 숙박권, 항공권 지원 및 롤링 1.5% 혜택
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-bold text-amber-700 mt-3 inline-flex items-center gap-1">
+                    프로모션 혜택 받기 →
+                  </span>
+                </a>
+
+                {/* Hub Card 3: VIP Concierge & Tour Guide */}
+                <a
+                  href="#philippines"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setSelectedPost(null);
+                    setActiveSection('philippines');
+                    navigateToSection('philippines');
+                  }}
+                  className="group p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-purple-50/40 hover:from-purple-50/70 hover:to-purple-100/50 border border-slate-200/80 hover:border-purple-400/40 transition-all shadow-2xs hover:shadow-xs flex flex-col justify-between text-inherit no-underline"
+                  title="VIP 전담 컨시어지 & 패스트트랙 의전 바로가기"
+                >
+                  <div className="space-y-2">
+                    <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
+                      <Compass className="w-5 h-5 text-purple-700" />
+                    </div>
+                    <div>
+                      <h4 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-purple-800 transition-colors flex items-center gap-1">
+                        VIP 컨시어지 & 투어 가이드
+                        <ArrowRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-purple-700" />
+                      </h4>
+                      <p className="text-[11px] sm:text-xs text-slate-500 line-clamp-2 mt-1 leading-snug">
+                        공항 입출국 패스트트랙, 전용 리무진 픽업 및 마닐라·클락 맞춤 여정
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-bold text-purple-700 mt-3 inline-flex items-center gap-1">
+                    컨시어지 서비스 보기 →
+                  </span>
+                </a>
+              </div>
+            </div>
 
             {/* 24-Hour VIP Private Consultation Callout */}
             <div className="p-6 sm:p-7 rounded-3xl bg-gradient-to-br from-[#1E1E4F] to-[#0F0F29] text-white space-y-3.5 shadow-md">

@@ -1,11 +1,38 @@
 import React from 'react';
 import { useSite } from '../../context/SiteContext';
-import { X, MapPin, Sparkles, Check, Building2, Crown, MessageCircle, Send, Star } from 'lucide-react';
+import { X, MapPin, Sparkles, Check, Building2, Crown, MessageCircle, Send, Star, FileText, ChevronRight } from 'lucide-react';
 import { getOptimizedImageUrl } from '../../utils/imageOptimizer';
 import { initialCasinos } from '../../data/initialData';
+import { getPostUrl } from '../../utils/seo';
 
 export const CasinoDetailModal: React.FC = () => {
-  const { selectedCasino, setSelectedCasino, siteConfig } = useSite();
+  const { selectedCasino, setSelectedCasino, siteConfig, posts, setSelectedPost, incrementPostView } = useSite();
+
+  const relatedCasinoPosts = React.useMemo(() => {
+    if (!selectedCasino || !posts) return [];
+    const casinoName = selectedCasino.name.replace(/\s+/g, '').toLowerCase();
+    const engName = (selectedCasino.englishName || '').toLowerCase();
+    
+    return posts
+      .filter((p) => !(p as any).isDeleted)
+      .filter((p) => {
+        const titleLower = p.title.toLowerCase();
+        const summaryLower = (p.summary || '').toLowerCase();
+        const contentLower = (p.content || '').toLowerCase();
+        const tags = (p.tags || []).join(' ').toLowerCase();
+        const text = `${titleLower} ${summaryLower} ${contentLower} ${tags}`;
+        
+        if (text.includes(casinoName) || (engName && text.includes(engName))) return true;
+        if (selectedCasino.name.includes('오카다') && (text.includes('오카다') || text.includes('okada'))) return true;
+        if (selectedCasino.name.includes('솔레어') && (text.includes('솔레어') || text.includes('solaire'))) return true;
+        if (selectedCasino.name.includes('드림') && (text.includes('드림') || text.includes('cod'))) return true;
+        if (selectedCasino.name.includes('뉴포트') && (text.includes('뉴포트') || text.includes('리조트월드'))) return true;
+        if (selectedCasino.name.includes('한') && (text.includes('한 카지노') || text.includes('클락 한') || text.includes('hann'))) return true;
+        if (selectedCasino.name.includes('디하이츠') && (text.includes('디하이츠') || text.includes('d\'heights'))) return true;
+        return false;
+      })
+      .slice(0, 3);
+  }, [selectedCasino, posts]);
 
   if (!selectedCasino) return null;
 
@@ -116,6 +143,49 @@ export const CasinoDetailModal: React.FC = () => {
               ))}
             </div>
           </div>
+
+          {/* Related Articles & Community Reviews (SEO 양방향 내부 링크) */}
+          {relatedCasinoPosts.length > 0 && (
+            <div className="pt-2 border-t border-slate-100 space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                  <FileText className="w-3.5 h-3.5 text-[#30308A]" />
+                  <span>{selectedCasino.name} 관련 오아시스 매거진 & 후기</span>
+                </h4>
+                <span className="text-[11px] text-slate-400">공식 VIP 리포트</span>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5">
+                {relatedCasinoPosts.map((rel) => (
+                  <a
+                    key={rel.id}
+                    href={getPostUrl(rel.id)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setSelectedCasino(null);
+                      setSelectedPost(rel);
+                      incrementPostView(rel.id);
+                      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                    }}
+                    className="p-3 rounded-xl bg-slate-50 hover:bg-indigo-50/50 border border-slate-200/80 hover:border-[#30308A]/40 transition-all flex items-center justify-between gap-3 group text-inherit no-underline cursor-pointer"
+                    title={`${rel.title} 읽어보기`}
+                  >
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-700">
+                          {rel.category}
+                        </span>
+                        <span className="text-[11px] text-slate-400">{rel.date}</span>
+                      </div>
+                      <h5 className="text-xs font-bold text-slate-800 group-hover:text-[#30308A] truncate transition-colors">
+                        {rel.title}
+                      </h5>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#30308A] group-hover:translate-x-0.5 transition-all shrink-0" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Direct CTA Box */}
           <div className="p-5 rounded-2xl bg-slate-900 text-white flex flex-col sm:flex-row items-center justify-between gap-4">

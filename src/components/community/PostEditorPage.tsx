@@ -31,6 +31,7 @@ import {
   Check,
   Table,
   Code2,
+  Link as LinkIcon,
 } from 'lucide-react';
 import { compressImageFile, optimizeDataUrl, optimizePostImages, createMiniThumbnail } from '../../utils/imageUpload';
 import { GoogleMapEmbed } from './GoogleMapEmbed';
@@ -43,6 +44,7 @@ import {
   htmlToPostContent,
   createVisualPhotoHtml,
   createVisualMapHtml,
+  createVisualPostLinkHtml,
   cleanPastedHtml,
   textToCleanHtmlParagraphs,
 } from '../../utils/postContent';
@@ -136,6 +138,10 @@ export const PostEditorPage: React.FC<PostEditorPageProps> = ({
   const editorRef = useRef<HTMLDivElement>(null);
   const rawTextareaRef = useRef<HTMLTextAreaElement>(null);
   const lastSavedRangeRef = useRef<Range | null>(null);
+
+  // Post Link Insertion Modal State (SEO 연관글 링크)
+  const [showPostLinkModal, setShowPostLinkModal] = useState(false);
+  const [postLinkSearchQuery, setPostLinkSearchQuery] = useState('');
 
   // Upload UI state
   const [isDragging, setIsDragging] = useState(false);
@@ -674,7 +680,24 @@ export const PostEditorPage: React.FC<PostEditorPageProps> = ({
     }
   };
 
-  // Handle click events inside the visual editor (e.g. Delete photo card or map card)
+  // 3. Insert Live Visual Post Link Card directly into WYSIWYG Editor (SEO 연관글 카드)
+  const insertPostLinkIntoEditor = (targetPost: PostItem) => {
+    if (editorMode !== 'visual' || !editorRef.current) return;
+    editorRef.current.focus();
+    restoreSelection();
+
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = createVisualPostLinkHtml(targetPost.id, targetPost.title, targetPost.category).trim();
+    const linkCard = tempDiv.firstElementChild;
+    if (linkCard) {
+      insertNodeAtCursor(linkCard);
+    }
+    setShowPostLinkModal(false);
+    saveSelection();
+    syncContentFromVisual();
+  };
+
+  // Handle click events inside the visual editor (e.g. Delete photo card, map card, or post link card)
   const handleEditorClick = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
 
@@ -703,6 +726,19 @@ export const PostEditorPage: React.FC<PostEditorPageProps> = ({
       e.preventDefault();
       e.stopPropagation();
       const card = deleteMapBtn.closest('.visual-map-card');
+      if (card) {
+        card.remove();
+        syncContentFromVisual();
+      }
+      return;
+    }
+
+    // Delete post link card button
+    const deletePostLinkBtn = target.closest('.delete-post-link-btn');
+    if (deletePostLinkBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const card = deletePostLinkBtn.closest('.visual-post-link-card');
       if (card) {
         card.remove();
         syncContentFromVisual();
@@ -1447,6 +1483,21 @@ export const PostEditorPage: React.FC<PostEditorPageProps> = ({
                     >
                       <Table className="w-3.5 h-3.5 text-[#30308A]" />
                       <span>표 삽입</span>
+                    </button>
+
+                    {/* SEO Post Link Insertion Tool */}
+                    <button
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        saveSelection();
+                        setShowPostLinkModal(true);
+                      }}
+                      className="px-2.5 py-1 bg-purple-50 hover:bg-purple-100/90 border border-purple-200 rounded-xl text-[#30308A] text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer hover:border-[#30308A]"
+                      title="연관글 링크 카드 삽입 (SEO 내부 링크 구조 강화)"
+                    >
+                      <LinkIcon className="w-3.5 h-3.5 text-[#30308A]" />
+                      <span>연관글 삽입</span>
                     </button>
 
                     <button
@@ -2220,6 +2271,114 @@ export const PostEditorPage: React.FC<PostEditorPageProps> = ({
           </div>
         </form>
       </div>
+
+      {/* Post Link Selection Modal (SEO 내부 링크 삽입) */}
+      {showPostLinkModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-slate-200">
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-[#30308A]/10 text-[#30308A] flex items-center justify-center">
+                  <LinkIcon className="w-4 h-4 text-[#30308A]" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900">
+                    본문에 연관글 링크 카드 삽입
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    클릭 한 번으로 검색엔진이 선호하는 내부 링크 카드를 본문 커서 위치에 즉시 삽입합니다.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPostLinkModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Search Input */}
+            <div className="p-4 border-b border-slate-100 bg-white">
+              <input
+                type="text"
+                value={postLinkSearchQuery}
+                onChange={(e) => setPostLinkSearchQuery(e.target.value)}
+                placeholder="연관글 제목, 카테고리 검색 (예: 오카다, 환전, 스위트룸)..."
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#30308A]/20 focus:border-[#30308A] text-xs text-slate-800 placeholder:text-slate-400"
+                autoFocus
+              />
+            </div>
+
+            {/* Post List */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-2 max-h-[50vh]">
+              {(() => {
+                const candidates = (posts || [])
+                  .filter((p) => String(p.id) !== String(postToEdit?.id) && !(p as any).isDeleted)
+                  .filter((p) => {
+                    if (!postLinkSearchQuery.trim()) return true;
+                    const query = postLinkSearchQuery.trim().toLowerCase();
+                    const titleMatch = p.title.toLowerCase().includes(query);
+                    const catMatch = p.category.toLowerCase().includes(query);
+                    const tagMatch = (p.tags || []).some((t) => t.toLowerCase().includes(query));
+                    return titleMatch || catMatch || tagMatch;
+                  });
+
+                if (candidates.length === 0) {
+                  return (
+                    <div className="text-center py-10 text-slate-400 text-xs">
+                      검색 조건과 일치하는 게시글이 없습니다.
+                    </div>
+                  );
+                }
+
+                return candidates.map((candidate) => (
+                  <div
+                    key={candidate.id}
+                    onClick={() => insertPostLinkIntoEditor(candidate)}
+                    className="p-3 rounded-xl border border-slate-200/80 hover:border-[#30308A] hover:bg-indigo-50/40 transition-all cursor-pointer flex items-center justify-between gap-3 group"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                          {candidate.category}
+                        </span>
+                        <span className="text-[11px] text-slate-400 font-mono">
+                          #{candidate.id}
+                        </span>
+                      </div>
+                      <h4 className="text-xs font-bold text-slate-900 group-hover:text-[#30308A] truncate transition-colors">
+                        {candidate.title}
+                      </h4>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="px-3 py-1.5 rounded-lg bg-[#30308A] text-white text-xs font-bold group-hover:bg-[#25256e] shrink-0 transition-all"
+                    >
+                      삽입
+                    </button>
+                  </div>
+                ));
+              })()}
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+              <span>* 본문에 삽입된 연관글 카드는 마우스로 클릭하여 언제든 삭제할 수 있습니다.</span>
+              <button
+                type="button"
+                onClick={() => setShowPostLinkModal(false)}
+                className="px-4 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold transition-colors cursor-pointer"
+              >
+                닫기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

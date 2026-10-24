@@ -500,6 +500,59 @@ export function createViewerMapHtml(title: string, address?: string, query?: str
 }
 
 /**
+ * Creates clean viewer HTML for an inline post recommendation card in published posts (SEO internal link)
+ */
+export function createViewerPostLinkHtml(postId: string, title: string, category?: string): string {
+  const safeTitle = (title || '추천 매거진 리포트').replace(/"/g, '&quot;');
+  const safePostId = encodeURIComponent(postId.trim());
+  return `<div class="oasis-post-link-card my-5 p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-slate-50 via-indigo-50/25 to-amber-50/20 border border-indigo-100/90 shadow-2xs hover:shadow-md transition-all max-w-[760px] mx-auto not-prose">
+    <a href="?post=${safePostId}#community" data-post-id="${postId.trim()}" class="flex items-center gap-3.5 text-inherit no-underline group cursor-pointer" title="${safeTitle} 읽어보기">
+      <div class="w-11 h-11 sm:w-13 sm:h-13 rounded-xl bg-[#30308A] text-white flex items-center justify-center font-black shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+        <span class="text-xs font-bold font-montserrat tracking-tight text-[#E5B54F]">VIP</span>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 mb-0.5">
+          <span class="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#30308A] text-white">함께 읽는 추천글</span>
+          ${category ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">${category}</span>` : ''}
+        </div>
+        <h4 class="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-[#30308A] truncate transition-colors leading-snug">
+          ${safeTitle}
+        </h4>
+        <p class="text-[11px] text-slate-500 line-clamp-1 mt-0.5">오아시스 공식 VIP 리포트 전문 확인하기</p>
+      </div>
+      <div class="shrink-0 flex items-center gap-1 text-[#30308A] font-bold text-xs group-hover:translate-x-1 transition-transform pr-1">
+        <span class="hidden sm:inline">바로가기</span>
+        <span>→</span>
+      </div>
+    </a>
+  </div>`;
+}
+
+/**
+ * Creates visual HTML for an inline post recommendation card inside the WYSIWYG editor
+ */
+export function createVisualPostLinkHtml(postId: string, title: string, category?: string): string {
+  const safeTitle = (title || '추천 매거진 리포트').replace(/"/g, '&quot;');
+  return `<div class="visual-post-link-card my-3 p-3.5 rounded-2xl bg-gradient-to-r from-indigo-50/80 via-blue-50/50 to-slate-50 border border-indigo-200 shadow-xs select-none relative max-w-[760px] mx-auto" contenteditable="false" data-post-id="${postId.trim()}" data-post-title="${safeTitle}" data-post-category="${category || ''}">
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0 flex-1">
+        <span class="w-8 h-8 rounded-xl bg-[#30308A] text-white flex items-center justify-center text-xs font-bold shrink-0">🔗</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 mb-0.5">
+            <span class="text-[10px] font-bold text-[#30308A]">본문 추천글 내부링크 카드</span>
+            ${category ? `<span class="text-[10px] px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-800 font-bold">${category}</span>` : ''}
+          </div>
+          <div class="text-xs sm:text-sm font-bold text-slate-900 truncate">${safeTitle}</div>
+        </div>
+      </div>
+      <button type="button" class="delete-post-link-btn px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-rose-100 hover:text-rose-700 text-slate-600 text-xs font-bold transition-all cursor-pointer shrink-0">
+        ✕ 링크 삭제
+      </button>
+    </div>
+  </div>`;
+}
+
+/**
  * Creates visual HTML for an inline photo card inside the WYSIWYG editor
  */
 export function createVisualPhotoHtml(photoIndex: number, imageUrl: string): string {
@@ -733,6 +786,30 @@ export function postContentToHtml(
     }
   );
 
+  // 2.5 Process inline Recommended Post Link tags [추천글:글제목|post-id] or [추천글:post-id]
+  processed = processed.replace(
+    /(?:<p[^>]*>\s*)?\[(?:추천글|연관글|추천포스트|related_post|related)(?::\s*([^\]]+))?\](?:\s*<\/p>)?/gi,
+    (match, arg) => {
+      const trimmedArg = arg?.trim();
+      if (!trimmedArg) return '';
+      let title = '';
+      let postId = '';
+      let category = '';
+      if (trimmedArg.includes('|')) {
+        const parts = trimmedArg.split('|').map((p: string) => p.trim());
+        title = parts[0];
+        postId = parts[1] || '';
+        category = parts[2] || '';
+      } else {
+        postId = trimmedArg;
+      }
+      if (!postId) return match;
+      return isEditorMode
+        ? createVisualPostLinkHtml(postId, title || '추천 매거진 리포트', category)
+        : createViewerPostLinkHtml(postId, title || '추천 매거진 리포트', category);
+    }
+  );
+
   // 3. If content is already HTML (from visual editor or rich HTML):
   if (isHtmlContent(processed)) {
     let html = processed;
@@ -958,8 +1035,33 @@ export function htmlToPostContent(htmlOrElement: HTMLElement | string): string {
       }
     });
 
+    // 2.5. Convert visual post link cards back to portable [추천글:...] shortcodes
+    const postLinkCards = container.querySelectorAll('.visual-post-link-card, [data-post-id]');
+    postLinkCards.forEach((card) => {
+      const id = card.getAttribute('data-post-id') || '';
+      const title = card.getAttribute('data-post-title') || '';
+      const category = card.getAttribute('data-post-category') || '';
+
+      const nextEl = card.nextElementSibling;
+      if (nextEl && nextEl.tagName === 'P' && (nextEl.innerHTML === '<br>' || nextEl.innerHTML.trim() === '')) {
+        nextEl.remove();
+      }
+      const prevEl = card.previousElementSibling;
+      if (prevEl && prevEl.tagName === 'P' && (prevEl.innerHTML === '<br>' || prevEl.innerHTML.trim() === '')) {
+        prevEl.remove();
+      }
+
+      if (id) {
+        const p = document.createElement('p');
+        p.textContent = title ? `[추천글:${title}|${id}${category ? `|${category}` : ''}]` : `[추천글:${id}]`;
+        card.parentNode?.replaceChild(p, card);
+      } else {
+        card.remove();
+      }
+    });
+
     // 3. Remove internal editor buttons or UI helpers if any slipped in
-    container.querySelectorAll('.delete-photo-btn, .delete-map-btn').forEach((btn) => btn.remove());
+    container.querySelectorAll('.delete-photo-btn, .delete-map-btn, .delete-post-link-btn').forEach((btn) => btn.remove());
 
     // 4. Safe removal of internal decorative heading point bars without throwing invalid selector errors
     try {

@@ -24,9 +24,9 @@ export const SEOManager: React.FC = () => {
   const userClosedRef = useRef(false);
   const initialCheckedRef = useRef(false);
 
-  // 1. Initial page load only: Check URL query parameters for post detail
+  // 1. URL query parameters synchronization for post detail & navigation
   useEffect(() => {
-    if (typeof window === 'undefined' || initialCheckedRef.current) return;
+    if (typeof window === 'undefined') return;
 
     const params = new URLSearchParams(window.location.search);
     const targetPostId =
@@ -74,8 +74,7 @@ export const SEOManager: React.FC = () => {
       const found = findPostByIdOrAlias(posts, targetPostId);
       if (found) {
         if (targetPostId !== handledPostIdRef.current) {
-          initialCheckedRef.current = true;
-          handledPostIdRef.current = found.id;
+          handledPostIdRef.current = targetPostId;
           setSelectedPost(found);
           incrementPostView(found.id);
         } else if (selectedPost && selectedPost.id === found.id) {

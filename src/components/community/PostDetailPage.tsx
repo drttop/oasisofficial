@@ -33,6 +33,7 @@ import { GoogleMapEmbed } from './GoogleMapEmbed';
 import { getOptimizedImageUrl } from '../../utils/imageOptimizer';
 import { initialPosts } from '../../data/initialData';
 import { navigateToSection } from '../../utils/navigation';
+import { loadFirebase } from '../../lib/firebase';
 
 interface PostDetailPageProps {
   post: PostItem;
@@ -46,14 +47,80 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
   const { posts, setSelectedPost, siteConfig, incrementPostView, setIsInquiryModalOpen, setActiveSection } = useSite();
   const [copied, setCopied] = useState(false);
 
-  // Scroll to top instantly when post changes before paint
-  useLayoutEffect(() => {
-    if (post?.id) {
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  // Active post state initialized with props, session cache, or context, and directly hydrated from Firestore for complete images
+  const [activePost, setActivePost] = useState<PostItem>(() => {
+    if (typeof window !== 'undefined' && post?.id) {
+      try {
+        const cached = sessionStorage.getItem(`oasis_full_post_${post.id}`);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed && Array.isArray(parsed.images) && parsed.images.length > (post?.images?.length || 0)) {
+            return parsed;
+          }
+        }
+      } catch {}
     }
+    const matching = posts.find((p) => String(p.id) === String(post?.id));
+    if (matching && matching.images && matching.images.length > (post?.images?.length || 0)) {
+      return matching;
+    }
+    return post;
+  });
+
+  useEffect(() => {
+    const matching = posts.find((p) => String(p.id) === String(post?.id));
+    if (matching && matching.images && matching.images.length > (activePost?.images?.length || 0)) {
+      setActivePost(matching);
+    } else if (post && (!activePost || post.id !== activePost.id)) {
+      setActivePost(post);
+    }
+  }, [post, posts]);
+
+  // Direct fetch of full single post document from Firestore to ensure all images (img[0] ~ img[5]) load instantly!
+  useEffect(() => {
+    if (!post?.id) return;
+
+    let isCancelled = false;
+    (async () => {
+      try {
+        const { db, fs } = await loadFirebase();
+        const docRef = fs.doc(db, 'posts', String(post.id));
+        const snap = await fs.getDoc(docRef);
+        if (!isCancelled && snap.exists()) {
+          const data = snap.data();
+          if (data && Array.isArray(data.images) && data.images.length > 0) {
+            const enriched: PostItem = {
+              ...post,
+              ...data,
+              id: snap.id,
+              images: data.images,
+              thumbnail: data.thumbnail || data.images[0] || post.thumbnail,
+            };
+            try {
+              sessionStorage.setItem(`oasis_full_post_${post.id}`, JSON.stringify(enriched));
+            } catch {}
+            setActivePost(enriched);
+            setSelectedPost(enriched);
+          }
+        }
+      } catch (err) {
+        console.warn('[PostDetail] direct document fetch notice:', err);
+      }
+    })();
+
+    return () => {
+      isCancelled = true;
+    };
   }, [post?.id]);
 
-  if (!post || !post.id) {
+  // Scroll to top instantly when post changes before paint
+  useLayoutEffect(() => {
+    if (activePost?.id) {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  }, [activePost?.id]);
+
+  if (!activePost || !activePost.id) {
     return (
       <div className="w-full bg-slate-50 min-h-screen py-20 flex items-center justify-center">
         <div className="text-center space-y-4">
@@ -70,9 +137,9 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
     );
   }
 
-  const isPromotion = post.category === '프로모션';
+  const isPromotion = activePost.category === '프로모션';
   const boardLabel = isPromotion ? '프로모션' : '커뮤니티';
-  const postUrl = getPostUrl(post.id);
+  const postUrl = getPostUrl(activePost.id);
 
   const handleCopyUrl = async () => {
     try {
@@ -104,20 +171,20 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
     커뮤니티: 'bg-purple-50 text-purple-600 border-purple-200',
   };
 
-  // Determine images to show strictly from the post
-  const rawImages = (post.images && post.images.length > 0)
-    ? post.images
-    : (post.thumbnail ? [post.thumbnail] : []);
+  // Determine images to show strictly from activePost (with full images)
+  const rawImages = (activePost.images && activePost.images.length > 0)
+    ? activePost.images
+    : (activePost.thumbnail ? [activePost.thumbnail] : []);
 
   const displayImages: string[] = rawImages.slice(0, 6);
 
   // Detect which photos are placed inline in body with [사진1] ~ [사진6]
   const inlineImageIndices = new Set(
     displayImages
-      .map((_, idx) => (isPhotoInContent(post.content, idx) ? idx : -1))
+      .map((_, idx) => (isPhotoInContent(activePost.content, idx) ? idx : -1))
       .filter((idx) => idx !== -1)
   );
-  const hasInlineMap = isMapInContent(post.content);
+  const hasInlineMap = isMapInContent(activePost.content);
 
   // If NO photos were placed in the body with tags, show the top gallery
   const showTopGallery = inlineImageIndices.size === 0 && displayImages.length > 0;
@@ -126,7 +193,7 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
   const unplacedImages = displayImages.filter((_, idx) => !inlineImageIndices.has(idx));
 
   // Previous & Next posts navigation
-  const currentIndex = posts.findIndex((p) => String(p.id) === String(post.id));
+  const currentIndex = posts.findIndex((p) => String(p.id) === String(activePost.id));
   const prevPost = currentIndex > 0 ? posts[currentIndex - 1] : null;
   const nextPost = currentIndex >= 0 && currentIndex < posts.length - 1 ? posts[currentIndex + 1] : null;
 
@@ -170,7 +237,7 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
               <span>/</span>
               <span className="hover:text-slate-600 cursor-pointer" onClick={onBack}>{boardLabel}</span>
               <span>/</span>
-              <span className="font-semibold text-slate-700">{post.category}</span>
+              <span className="font-semibold text-slate-700">{activePost.category}</span>
             </div>
           </div>
 
@@ -209,12 +276,12 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
             <div className="flex items-center gap-2 flex-wrap">
               <span
                 className={`px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold shadow-2xs ${
-                  categoryColorMap[post.category] || 'bg-slate-100 text-slate-700'
+                  categoryColorMap[activePost.category] || 'bg-slate-100 text-slate-700'
                 }`}
               >
-                {post.category}
+                {activePost.category}
               </span>
-              {post.isPinned && (
+              {activePost.isPinned && (
                 <span className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-red-600 bg-red-50 px-2.5 py-0.5 sm:py-1 rounded-full">
                   <Pin className="w-3 h-3 fill-red-500" />
                   중요 공지
@@ -224,7 +291,7 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
 
             {/* Article Headline: Semantic Single H1 for the Dedicated Post Article Page */}
             <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 leading-snug tracking-tight">
-              {post.title}
+              {activePost.title}
             </h1>
 
             {/* Article Meta Bar */}
@@ -232,19 +299,19 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
               <div className="flex items-center gap-4 flex-wrap">
                 <div className="flex items-center gap-1.5 font-medium text-slate-700">
                   <div className="w-6 h-6 rounded-full bg-[#30308A]/10 text-[#30308A] flex items-center justify-center font-bold text-[11px]">
-                    {post.author ? post.author[0] : 'O'}
+                    {activePost.author ? activePost.author[0] : 'O'}
                   </div>
-                  <span>{post.author || '오아시스 VIP'}</span>
+                  <span>{activePost.author || '오아시스 VIP'}</span>
                 </div>
 
                 <div className="flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{post.date}</span>
+                  <span>{activePost.date}</span>
                 </div>
 
                 <div className="flex items-center gap-1">
                   <Eye className="w-3.5 h-3.5 text-slate-400" />
-                  <span>조회 {post.viewCount?.toLocaleString() || 0}</span>
+                  <span>조회 {activePost.viewCount?.toLocaleString() || 0}</span>
                 </div>
               </div>
 
@@ -256,7 +323,7 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
                 title="클릭하여 고유 URL 복사"
               >
                 <LinkIcon className="w-3 h-3 text-[#30308A]" />
-                <span className="font-mono truncate max-w-[200px]">?post={post.id}</span>
+                <span className="font-mono truncate max-w-[200px]">?post={activePost.id}</span>
                 <Copy className="w-2.5 h-2.5 text-slate-400" />
               </button>
             </div>
@@ -266,9 +333,9 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
           <div className="px-4 py-6 sm:p-10 space-y-6 sm:space-y-8">
 
             {/* Optional Summary Intro Callout */}
-            {post.summary && (
+            {activePost.summary && (
               <div className="p-4 sm:p-6 rounded-2xl bg-gradient-to-r from-indigo-50/70 via-blue-50/40 to-slate-50 shadow-2xs text-slate-700 text-sm sm:text-base leading-relaxed font-medium">
-                {post.summary}
+                {activePost.summary}
               </div>
             )}
 
@@ -282,7 +349,7 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
                   >
                     <img
                       src={imgSrc}
-                      alt={`${post.title} - 사진 ${idx + 1}`}
+                      alt={`${activePost.title} - 사진 ${idx + 1}`}
                       onLoad={(e) => {
                         const target = e.currentTarget;
                         if (target.naturalHeight > target.naturalWidth) {
@@ -297,7 +364,7 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
                       decoding="async"
                       onError={(e) => {
                         const target = e.currentTarget;
-                        const fallback = initialPosts.find((p) => p.id === post.id);
+                        const fallback = initialPosts.find((p) => p.id === activePost.id);
                         if (fallback?.images?.[idx] && target.src !== fallback.images[idx]) {
                           target.src = fallback.images[idx];
                         } else if (fallback?.thumbnail && target.src !== fallback.thumbnail) {
@@ -316,24 +383,24 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
               onClick={handleArticleBodyClick}
             >
               <FormattedPostContent
-                content={post.content}
+                content={activePost.content}
                 images={displayImages}
-                defaultMap={post.mapLocation}
+                defaultMap={activePost.mapLocation}
               />
             </div>
 
             {/* Dedicated Google Map Section if not placed inline in text */}
-            {post.mapLocation && !hasInlineMap && (
+            {activePost.mapLocation && !hasInlineMap && (
               <div className="pt-6 border-t border-slate-100 space-y-3">
                 <span className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
                   <MapPin className="w-4 h-4 text-[#30308A]" />
                   공식 장소 및 찾아오시는 길
                 </span>
                 <GoogleMapEmbed
-                  query={post.mapLocation.query}
-                  title={post.mapLocation.title}
-                  address={post.mapLocation.address}
-                  embedUrl={post.mapLocation.embedUrl}
+                  query={activePost.mapLocation.query}
+                  title={activePost.mapLocation.title}
+                  address={activePost.mapLocation.address}
+                  embedUrl={activePost.mapLocation.embedUrl}
                 />
               </div>
             )}
@@ -368,7 +435,7 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
                         decoding="async"
                         onError={(e) => {
                           const target = e.currentTarget;
-                          const fallback = initialPosts.find((p) => p.id === post.id);
+                          const fallback = initialPosts.find((p) => p.id === activePost.id);
                           if (fallback?.images && fallback.images[idx] && target.src !== fallback.images[idx]) {
                             target.src = fallback.images[idx];
                           }
@@ -381,10 +448,10 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
             )}
 
             {/* Post Tags */}
-            {post.tags && post.tags.length > 0 && (
+            {activePost.tags && activePost.tags.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 pt-6 border-t border-slate-100">
                 <Tag className="w-4 h-4 text-slate-400 mr-1" />
-                {post.tags.map((tag, idx) => (
+                {activePost.tags.map((tag, idx) => (
                   <span
                     key={idx}
                     className="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium hover:bg-slate-200 transition-colors"
@@ -607,8 +674,8 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
             {posts && (
               (() => {
                 const relatedPosts = posts
-                  .filter((p) => String(p.id) !== String(post.id) && !(p as any).isDeleted)
-                  .filter((p) => (p.category === post.category || p.category !== '프로모션') && p.category !== '공지사항')
+                  .filter((p) => String(p.id) !== String(activePost.id) && !(p as any).isDeleted)
+                  .filter((p) => (p.category === activePost.category || p.category !== '프로모션') && p.category !== '공지사항')
                   .slice(0, 3);
                 if (relatedPosts.length === 0) return null;
                 return (

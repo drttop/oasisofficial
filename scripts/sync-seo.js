@@ -241,9 +241,10 @@ async function syncSEO() {
       let thumb = post.thumbnail;
       if (thumb && thumb.startsWith('/')) {
         thumb = 'https://oasis46.com' + thumb;
-      } else if (!thumb || !thumb.startsWith('http')) {
-        if (post.images && post.images.length > 0 && typeof post.images[0] === 'string') {
-          thumb = post.images[0].startsWith('/') ? 'https://oasis46.com' + post.images[0] : post.images[0];
+      } else if (!thumb || !thumb.startsWith('http') || thumb.startsWith('data:')) {
+        const thumbFile = `post_${post.id}_thumb.webp`;
+        if (existsSync(resolve(rootDir, `public/images/posts/${thumbFile}`))) {
+          thumb = `https://oasis46.com/images/posts/${thumbFile}`;
         } else {
           thumb = 'https://oasis46.com/logo.jpg';
         }

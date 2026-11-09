@@ -773,13 +773,24 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [isAdminOpen, activeInfoModal, selectedPost?.id]);
 
-  // Serializes posts for browser storage with strict quota protection (never exceeds 2.5MB)
+  // Serializes posts for browser storage with strict quota protection while preserving complete images for active post
   const serializePostsForStorage = (postsList: PostItem[]): string => {
     try {
       const json = JSON.stringify(postsList);
       if (json.length < 2500000) return json;
 
+      const currentTargetId = selectedPost?.id ||
+        (typeof window !== 'undefined'
+          ? (new URLSearchParams(window.location.search).get('post') ||
+             new URLSearchParams(window.location.search).get('postId') ||
+             new URLSearchParams(window.location.search).get('p'))
+          : null);
+
       const streamlined = postsList.map((p) => {
+        // If this is the active post being viewed, preserve all its images
+        if (currentTargetId && String(p.id) === String(currentTargetId)) {
+          return p;
+        }
         const thumb = p.thumbnail || (p.images && p.images.length > 0 ? p.images[0] : '');
         return {
           ...p,

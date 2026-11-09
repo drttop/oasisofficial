@@ -70,13 +70,21 @@ export const SEOManager: React.FC = () => {
     }
 
     // Check if initial URL is for viewing a specific post
-    if (targetPostId && posts.length > 0 && targetPostId !== handledPostIdRef.current) {
+    if (targetPostId && posts.length > 0) {
       const found = findPostByIdOrAlias(posts, targetPostId);
       if (found) {
-        initialCheckedRef.current = true;
-        handledPostIdRef.current = found.id;
-        setSelectedPost(found);
-        incrementPostView(found.id);
+        if (targetPostId !== handledPostIdRef.current) {
+          initialCheckedRef.current = true;
+          handledPostIdRef.current = found.id;
+          setSelectedPost(found);
+          incrementPostView(found.id);
+        } else if (selectedPost && selectedPost.id === found.id) {
+          const foundImgs = found.images ? found.images.length : 0;
+          const currImgs = selectedPost.images ? selectedPost.images.length : 0;
+          if (foundImgs > currImgs) {
+            setSelectedPost(found);
+          }
+        }
       }
     }
 

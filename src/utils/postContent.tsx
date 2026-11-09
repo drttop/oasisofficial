@@ -738,10 +738,7 @@ export function postContentToHtml(
     (match, p1) => {
       const photoNum = parseInt(p1, 10);
       const idx = photoNum - 1;
-      let imgUrl = images && images[idx] ? images[idx] : undefined;
-      if (!imgUrl && images && images.length > 0) {
-        imgUrl = images[idx % images.length];
-      }
+      const imgUrl = images && images[idx] ? images[idx] : undefined;
       if (imgUrl) {
         return isEditorMode
           ? createVisualPhotoHtml(idx, imgUrl)

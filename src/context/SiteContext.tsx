@@ -619,6 +619,16 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
             });
 
             safeStorageSet(STORAGE_KEYS.POSTS, JSON.stringify(mergedRemote));
+
+            // Synchronize selectedPost with full remote images & content if currently viewed
+            setSelectedPost((currentSelected) => {
+              if (!currentSelected || !currentSelected.id) return currentSelected;
+              const fresh = mergedRemote.find(
+                (p) => String(p.id).toLowerCase() === String(currentSelected.id).toLowerCase()
+              );
+              return fresh || currentSelected;
+            });
+
             return mergedRemote;
           });
         }
@@ -751,12 +761,17 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [isAdminOpen]);
 
-  // 1-C. Real-time Refresh: Trigger fresh cloud fetch whenever Admin or Community modal is opened
+  // 1-C. Real-time Refresh: Trigger fresh cloud fetch whenever Admin, Community modal, or direct Post is opened
   useEffect(() => {
-    if (isAdminOpen || activeInfoModal === 'community') {
+    const hasPostInUrl =
+      typeof window !== 'undefined' &&
+      (window.location.search.includes('post=') ||
+        window.location.search.includes('postId=') ||
+        window.location.search.includes('p='));
+    if (isAdminOpen || activeInfoModal === 'community' || selectedPost || hasPostInUrl) {
       refreshCloudData(true);
     }
-  }, [isAdminOpen, activeInfoModal]);
+  }, [isAdminOpen, activeInfoModal, selectedPost?.id]);
 
   // Serializes posts for browser storage with strict quota protection (never exceeds 2.5MB)
   const serializePostsForStorage = (postsList: PostItem[]): string => {

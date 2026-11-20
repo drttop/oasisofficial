@@ -91,7 +91,7 @@ export const HomeCommunityArchive: React.FC = () => {
 
         {/* Featured Latest Community Cards (6 entries) */}
         {featuredPosts.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">
             {featuredPosts.map((post) => {
               const cardImage =
                 post.thumbnail || (post.images && post.images.length > 0 ? post.images[0] : '');
@@ -101,16 +101,16 @@ export const HomeCommunityArchive: React.FC = () => {
                   key={post.id}
                   href={getPostUrl(post.id)}
                   onClick={(e) => handleOpenPost(e, post)}
-                  className="bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-lg hover:border-[#30308A]/30 transition-all duration-300 overflow-hidden flex flex-col group no-underline text-inherit"
+                  className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-lg hover:border-[#30308A]/30 transition-all duration-300 overflow-hidden flex flex-col group no-underline text-inherit"
                   title={`${post.title} 자세히 보기`}
                 >
                   {cardImage ? (
-                    <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-900">
+                    <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-slate-900">
                       <img
                         {...getResponsiveImageProps(
                           cardImage,
                           600,
-                          '(max-width: 640px) 380px, (max-width: 1024px) 50vw, 380px'
+                          '(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 380px'
                         )}
                         alt={post.title}
                         loading="lazy"
@@ -130,7 +130,7 @@ export const HomeCommunityArchive: React.FC = () => {
                         }}
                       />
                       <span
-                        className={`absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-xs ${
+                        className={`absolute top-1.5 sm:top-2.5 left-1.5 sm:left-2.5 px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] min-[400px]:text-[10px] sm:text-[11px] font-bold shadow-xs ${
                           categoryColorMap[post.category] || 'bg-slate-100 text-slate-700'
                         }`}
                       >
@@ -139,35 +139,36 @@ export const HomeCommunityArchive: React.FC = () => {
                     </div>
                   ) : null}
 
-                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
-                    <div className="space-y-1.5">
+                  <div className="p-2.5 min-[400px]:p-3.5 sm:p-5 flex-1 flex flex-col justify-between space-y-1.5 sm:space-y-3">
+                    <div className="space-y-1 sm:space-y-1.5">
                       {!cardImage && (
                         <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                          className={`inline-block px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] min-[400px]:text-[10px] sm:text-[11px] font-bold ${
                             categoryColorMap[post.category] || 'bg-slate-100 text-slate-700'
                           }`}
                         >
                           {post.category}
                         </span>
                       )}
-                      <h3 className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-[#30308A] transition-colors leading-snug line-clamp-2">
+                      <h3 className="text-xs min-[400px]:text-sm sm:text-base font-bold text-slate-900 group-hover:text-[#30308A] transition-colors leading-snug line-clamp-2">
                         {post.title}
                       </h3>
                       {post.summary || post.content ? (
-                        <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                        <p className="text-[11px] min-[400px]:text-xs text-slate-600 line-clamp-2 leading-relaxed">
                           {stripFormattingTags(post.summary || post.content)}
                         </p>
                       ) : null}
                     </div>
 
-                    <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-medium">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="w-3 h-3 text-slate-400" />
-                        <span>{post.date}</span>
+                    <div className="pt-2 sm:pt-2.5 border-t border-slate-100 flex items-center justify-between text-[10px] sm:text-[11px] text-slate-500 font-medium">
+                      <span className="flex items-center gap-1 truncate">
+                        <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
+                        <span className="truncate">{post.date}</span>
                       </span>
-                      <span className="text-[#30308A] font-bold flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
-                        <span>리포트 읽기</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
+                      <span className="text-[#30308A] font-bold flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform shrink-0">
+                        <span className="hidden min-[380px]:inline">리포트 </span>
+                        <span>읽기</span>
+                        <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                       </span>
                     </div>
                   </div>

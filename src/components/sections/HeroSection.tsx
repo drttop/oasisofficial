@@ -29,7 +29,7 @@ export const HeroSection: React.FC = () => {
   return (
     <section
       id="home"
-      className="relative w-full overflow-hidden bg-slate-950 text-white min-h-[100dvh] flex items-center justify-center"
+      className="relative w-full overflow-hidden bg-slate-950 text-white min-h-[clamp(520px,calc(100dvh-96px),680px)] sm:min-h-[clamp(600px,calc(100dvh-96px),820px)] flex items-center justify-center"
     >
       {/* Background Image - LCP Element */}
       <div className="absolute inset-0">
@@ -75,7 +75,7 @@ export const HeroSection: React.FC = () => {
       </div>
 
       {/* Hero Content Container - Center Aligned */}
-      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 w-full flex flex-col items-center text-center -translate-y-6 sm:-translate-y-12 lg:-translate-y-14 animate-in fade-in zoom-in-95 duration-1000">
+      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 w-full flex flex-col items-center text-center -translate-y-2 sm:-translate-y-6 lg:-translate-y-8">
         
         {/* Certified Badge */}
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[#E5B54F] text-xs font-bold tracking-wider uppercase mb-6 shadow-lg break-keep">

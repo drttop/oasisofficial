@@ -94,7 +94,7 @@ const MainAppContent: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 flex flex-col relative selection:bg-[#30308A] selection:text-white">
+    <div className="min-h-[min(100dvh,900px)] bg-white text-slate-900 flex flex-col relative selection:bg-[#30308A] selection:text-white">
       {/* Dynamic SEO & URL Route Manager */}
       <SEOManager />
 
@@ -107,7 +107,7 @@ const MainAppContent: React.FC = () => {
           /* 1. Dedicated Full-Page Post Editor (Admin Only Studio UX) */
           <Suspense
             fallback={
-              <div className="min-h-[70vh] flex items-center justify-center bg-slate-50">
+              <div className="min-h-[min(70vh,600px)] flex items-center justify-center bg-slate-50">
                 <div className="w-8 h-8 border-3 border-[#30308A] border-t-transparent rounded-full animate-spin" />
               </div>
             }
@@ -122,7 +122,7 @@ const MainAppContent: React.FC = () => {
           /* 2. Dedicated Full-Page Post Detail (Standard Article Page & SEO Perfect) */
           <Suspense
             fallback={
-              <div className="min-h-[70vh] flex items-center justify-center bg-slate-50">
+              <div className="min-h-[min(70vh,600px)] flex items-center justify-center bg-slate-50">
                 <div className="w-8 h-8 border-3 border-[#30308A] border-t-transparent rounded-full animate-spin" />
               </div>
             }
@@ -134,7 +134,7 @@ const MainAppContent: React.FC = () => {
           </Suspense>
         ) : isResolvingUrlPost ? (
           /* 2-B. Dedicated Post Resolution Shell (Never flash Home Page while ?post= is resolving from Firestore) */
-          <article className="min-h-[75vh] flex flex-col items-center justify-center bg-slate-50 px-4 py-20 text-center space-y-4">
+          <article className="min-h-[clamp(480px,75dvh,720px)] flex flex-col items-center justify-center bg-slate-50 px-4 py-20 text-center space-y-4">
             <div className="w-10 h-10 border-4 border-[#30308A] border-t-transparent rounded-full animate-spin" />
             <p className="text-sm sm:text-base font-bold text-slate-700">
               오아시스 VIP 공식 리포트를 불러오는 중입니다...
@@ -142,7 +142,7 @@ const MainAppContent: React.FC = () => {
           </article>
         ) : activeInfoModal === 'about' ? (
           /* Dedicated View for About Oasis (Accessed via Menu) */
-          <div className="w-full bg-white min-h-[85vh] animate-in fade-in duration-200">
+          <div className="w-full bg-white min-h-[clamp(520px,85dvh,780px)] animate-in fade-in duration-200">
             <Suspense
               fallback={
                 <div className="min-h-[50vh] flex items-center justify-center">
@@ -155,7 +155,7 @@ const MainAppContent: React.FC = () => {
           </div>
         ) : activeInfoModal === 'process' ? (
           /* Dedicated View for VIP Service Process (Accessed via Menu) */
-          <div className="w-full bg-slate-50 min-h-[85vh] animate-in fade-in duration-200">
+          <div className="w-full bg-slate-50 min-h-[clamp(520px,85dvh,780px)] animate-in fade-in duration-200">
             <Suspense
               fallback={
                 <div className="min-h-[50vh] flex items-center justify-center">
@@ -168,7 +168,7 @@ const MainAppContent: React.FC = () => {
           </div>
         ) : activeInfoModal === 'community' ? (
           /* Dedicated View for Community & Magazine (Accessed via Direct Click or Menu) */
-          <div className="w-full bg-white min-h-[85vh] animate-in fade-in duration-200">
+          <div className="w-full bg-white min-h-[clamp(520px,85dvh,780px)] animate-in fade-in duration-200">
             <Suspense
               fallback={
                 <div className="min-h-[50vh] flex items-center justify-center">

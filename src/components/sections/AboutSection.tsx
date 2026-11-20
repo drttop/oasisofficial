@@ -20,7 +20,7 @@ export const AboutSection: React.FC = () => {
   ];
 
   return (
-    <section id="about" className="py-12 sm:py-20 min-h-[100dvh] flex flex-col justify-center bg-white text-slate-900 scroll-mt-20">
+    <section id="about" className="py-12 sm:py-20 min-h-[clamp(560px,80dvh,780px)] flex flex-col justify-center bg-white text-slate-900 scroll-mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
         
         {/* Back to Home Navigation Button (Visible when navigated via Menu) */}

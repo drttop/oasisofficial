@@ -7,6 +7,7 @@ export const SEOManager: React.FC = () => {
   const {
     selectedPost,
     setSelectedPost,
+    isResolvingUrlPost,
     posts,
     incrementPostView,
     siteConfig,
@@ -226,9 +227,15 @@ export const SEOManager: React.FC = () => {
       window.history.replaceState({ section: targetId, originSection: targetId }, '', newUrl);
     }
 
+    // If URL still has a post query and we are actively resolving it from Firestore,
+    // DO NOT overwrite canonical/meta tags back to Home Page ("/")!
+    if ((currentPostParam || isResolvingUrlPost) && !userClosedRef.current) {
+      return;
+    }
+
     // Reapply default Site Home SEO
     applySEO(null, siteConfig);
-  }, [selectedPost, isPostEditorOpen, editingPost, siteConfig, posts, setSelectedPost, incrementPostView]);
+  }, [selectedPost, isResolvingUrlPost, isPostEditorOpen, editingPost, siteConfig, posts, setSelectedPost, incrementPostView]);
 
   // 3. Handle Browser Back & Forward buttons (popstate)
   useEffect(() => {

@@ -229,6 +229,36 @@
                 desc: '✈️ 오아시스 10~11월 기존 이용회원 스위트룸 2박 프로모션 10월~11월 방문 예정이신 오아시스를 이용이력이 있으신 기존 고객님들 중 선착순 3팀에게만 제공되는 스위트룸 제공 혜택을 준비했습니다. 오카다, COD, 솔레어, 뉴포트중 스위트룸 부킹...',
                 image: 'https://oasis46.com/images/posts/post_post-1791304435838-26jw_img_0.webp'
               },
+              'post-1794577174100-u2sq': {
+                title: '마닐라 뉴포트월드 메리어트 : AFC MMA경기 프로모션 | 오아시스',
+                desc: '오아시스 에이전시에서 특별히 제공되는 대한민국의 전통있는 MMA단체 AFC의 마닐라 경기의 티켓을 제공하는 프로모션이 진행됩니다.',
+                image: 'https://oasis46.com/logo.jpg'
+              },
+              '1794577174100-u2sq': {
+                title: '마닐라 뉴포트월드 메리어트 : AFC MMA경기 프로모션 | 오아시스',
+                desc: '오아시스 에이전시에서 특별히 제공되는 대한민국의 전통있는 MMA단체 AFC의 마닐라 경기의 티켓을 제공하는 프로모션이 진행됩니다.',
+                image: 'https://oasis46.com/logo.jpg'
+              },
+              'post-1794374424644-jjid': {
+                title: '연말 마닐라 투어의 정점: 오카다 마닐라가 선보이는 \'Party With Magic\' | 오아시스',
+                desc: '오카다 마닐라(Okada Manila)가 올 연말, 글로벌 엔터테인먼트의 거장 디즈니(Disney)와의 전례 없는 협업을 통해 완전히 새로운 차원의 홀리데이 인프라를 구축합니다',
+                image: 'https://oasis46.com/logo.jpg'
+              },
+              '1794374424644-jjid': {
+                title: '연말 마닐라 투어의 정점: 오카다 마닐라가 선보이는 \'Party With Magic\' | 오아시스',
+                desc: '오카다 마닐라(Okada Manila)가 올 연말, 글로벌 엔터테인먼트의 거장 디즈니(Disney)와의 전례 없는 협업을 통해 완전히 새로운 차원의 홀리데이 인프라를 구축합니다',
+                image: 'https://oasis46.com/logo.jpg'
+              },
+              'post-1794281096096-nz0k': {
+                title: '마닐라 말라떼 유흥의 중심에서 5성급의 품격을 누리다: 쉐라톤 마닐라 베이 호텔 | 오아시스',
+                desc: 'jtv,ktv,로컬맛집이 밀집한 말라떼 한복판에 자리 잡은 5성급 호텔 쉐라톤 마닐라베이를 통한 최적의 베이스캠프 전략',
+                image: 'https://oasis46.com/logo.jpg'
+              },
+              '1794281096096-nz0k': {
+                title: '마닐라 말라떼 유흥의 중심에서 5성급의 품격을 누리다: 쉐라톤 마닐라 베이 호텔 | 오아시스',
+                desc: 'jtv,ktv,로컬맛집이 밀집한 말라떼 한복판에 자리 잡은 5성급 호텔 쉐라톤 마닐라베이를 통한 최적의 베이스캠프 전략',
+                image: 'https://oasis46.com/logo.jpg'
+              },
               'post-1794213574900-e9kb': {
                 title: '마닐라 COD(시티오브드림) 카지노호텔에서 즐기는 하이엔드 일식: 히데마사 | 오아시스',
                 desc: 'COD 내부에 위치한 \'히데마사(HIDEMASA by Hide Yamamoto)\'는 하이엔드 고객의 니즈를 완벽하게 충족시키는 정통 일식 다이닝입니다',
@@ -577,10 +607,10 @@
             if (postData) {
               setSeoTags(postData.title, postData.desc, postData.image);
             } else {
-              // Generic fallback for any newly added post ID: Fetch from Firestore directly for Googlebot
+              // Generic fallback for any newly added post ID: Fetch masked metadata from Firestore directly for Googlebot (~400 bytes)
               var dbId = 'app-database';
               var projectId = 'bold-course-v8chg';
-              var apiUrl = 'https://firestore.googleapis.com/v1/projects/' + projectId + '/databases/' + dbId + '/documents/posts/' + cleanId;
+              var apiUrl = 'https://firestore.googleapis.com/v1/projects/' + projectId + '/databases/' + dbId + '/documents/posts/' + encodeURIComponent(cleanId) + '?mask.fieldPaths=title&mask.fieldPaths=summary';
 
               fetch(apiUrl).then(function(res) { return res.json(); }).then(function(data) {
                 if (data && data.fields && data.fields.title) {
@@ -680,6 +710,18 @@
         <article style="margin-bottom: 24px;">
           <h2><a href="https://oasis46.com/?post=post-1791304435838-26jw">오아시스 10~11월 기존 이용회원 스위트룸 2박 프로모션</a></h2>
           <p>✈️ 오아시스 10~11월 기존 이용회원 스위트룸 2박 프로모션 10월~11월 방문 예정이신 오아시스를 이용이력이 있으신 기존 고객님들 중 선착순 3팀에게만 제공되는 스위트룸 제공 혜택을 준비했습니다. 오카다, COD, 솔레어, 뉴포트중 스위트룸 부킹...</p>
+        </article>
+        <article style="margin-bottom: 24px;">
+          <h2><a href="https://oasis46.com/?post=post-1794577174100-u2sq">마닐라 뉴포트월드 메리어트 : AFC MMA경기 프로모션</a></h2>
+          <p>오아시스 에이전시에서 특별히 제공되는 대한민국의 전통있는 MMA단체 AFC의 마닐라 경기의 티켓을 제공하는 프로모션이 진행됩니다.</p>
+        </article>
+        <article style="margin-bottom: 24px;">
+          <h2><a href="https://oasis46.com/?post=post-1794374424644-jjid">연말 마닐라 투어의 정점: 오카다 마닐라가 선보이는 'Party With Magic'</a></h2>
+          <p>오카다 마닐라(Okada Manila)가 올 연말, 글로벌 엔터테인먼트의 거장 디즈니(Disney)와의 전례 없는 협업을 통해 완전히 새로운 차원의 홀리데이 인프라를 구축합니다</p>
+        </article>
+        <article style="margin-bottom: 24px;">
+          <h2><a href="https://oasis46.com/?post=post-1794281096096-nz0k">마닐라 말라떼 유흥의 중심에서 5성급의 품격을 누리다: 쉐라톤 마닐라 베이 호텔</a></h2>
+          <p>jtv,ktv,로컬맛집이 밀집한 말라떼 한복판에 자리 잡은 5성급 호텔 쉐라톤 마닐라베이를 통한 최적의 베이스캠프 전략</p>
         </article>
         <article style="margin-bottom: 24px;">
           <h2><a href="https://oasis46.com/?post=post-1794213574900-e9kb">마닐라 COD(시티오브드림) 카지노호텔에서 즐기는 하이엔드 일식: 히데마사</a></h2>

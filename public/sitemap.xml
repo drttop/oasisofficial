@@ -6,7 +6,7 @@
   <!-- Main Home Page -->
   <url>
     <loc>https://oasis46.com/</loc>
-    <lastmod>2026-11-09</lastmod>
+    <lastmod>2026-11-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -15,7 +15,7 @@
     </image:image>
   </url>
 
-  <!-- Community Individual Posts (39 entries) -->
+  <!-- Community Individual Posts (42 entries) -->
 
   <url>
     <loc>https://oasis46.com/?post=post-1793781441673-xnw3</loc>
@@ -47,6 +47,39 @@
     <image:image>
       <image:loc>https://oasis46.com/images/posts/post_post-1791304435838-26jw_img_0.webp</image:loc>
       <image:title>오아시스 10~11월 기존 이용회원 스위트룸 2박 프로모션</image:title>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://oasis46.com/?post=post-1794577174100-u2sq</loc>
+    <lastmod>2026-11-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://oasis46.com/logo.jpg</image:loc>
+      <image:title>마닐라 뉴포트월드 메리어트 : AFC MMA경기 프로모션</image:title>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://oasis46.com/?post=post-1794374424644-jjid</loc>
+    <lastmod>2026-11-11</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://oasis46.com/logo.jpg</image:loc>
+      <image:title>연말 마닐라 투어의 정점: 오카다 마닐라가 선보이는 'Party With Magic'</image:title>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://oasis46.com/?post=post-1794281096096-nz0k</loc>
+    <lastmod>2026-11-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://oasis46.com/logo.jpg</image:loc>
+      <image:title>마닐라 말라떼 유흥의 중심에서 5성급의 품격을 누리다: 쉐라톤 마닐라 베이 호텔</image:title>
     </image:image>
   </url>
 

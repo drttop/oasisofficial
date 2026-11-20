@@ -24,6 +24,9 @@ const PromotionSection = React.lazy(() =>
 const CommunitySection = React.lazy(() =>
   import('./components/sections/CommunitySection').then((m) => ({ default: m.CommunitySection }))
 );
+const HomeCommunityArchive = React.lazy(() =>
+  import('./components/sections/HomeCommunityArchive').then((m) => ({ default: m.HomeCommunityArchive }))
+);
 const ProcessSection = React.lazy(() =>
   import('./components/sections/ProcessSection').then((m) => ({ default: m.ProcessSection }))
 );
@@ -55,6 +58,7 @@ const MainAppContent: React.FC = () => {
     setIsAdminOpen,
     selectedPost,
     setSelectedPost,
+    isResolvingUrlPost,
     selectedCasino,
     isPostEditorOpen,
     editingPost,
@@ -128,6 +132,14 @@ const MainAppContent: React.FC = () => {
               onBack={handleBackToCommunity}
             />
           </Suspense>
+        ) : isResolvingUrlPost ? (
+          /* 2-B. Dedicated Post Resolution Shell (Never flash Home Page while ?post= is resolving from Firestore) */
+          <article className="min-h-[75vh] flex flex-col items-center justify-center bg-slate-50 px-4 py-20 text-center space-y-4">
+            <div className="w-10 h-10 border-4 border-[#30308A] border-t-transparent rounded-full animate-spin" />
+            <p className="text-sm sm:text-base font-bold text-slate-700">
+              오아시스 VIP 공식 리포트를 불러오는 중입니다...
+            </p>
+          </article>
         ) : activeInfoModal === 'about' ? (
           /* Dedicated View for About Oasis (Accessed via Menu) */
           <div className="w-full bg-white min-h-[85vh] animate-in fade-in duration-200">
@@ -183,6 +195,9 @@ const MainAppContent: React.FC = () => {
 
               {/* 4. 프로모션 (Promotion Board) */}
               <PromotionSection />
+
+              {/* 5. 커뮤니티 & 전체 매거진 아카이브 (Homepage Crawlable Internal Links Hub) */}
+              <HomeCommunityArchive />
             </Suspense>
           </>
         )}

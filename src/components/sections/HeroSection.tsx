@@ -29,12 +29,12 @@ export const HeroSection: React.FC = () => {
   return (
     <section
       id="home"
-      className="relative w-full overflow-hidden bg-slate-950 text-white min-h-[clamp(520px,calc(100dvh-96px),680px)] sm:min-h-[clamp(600px,calc(100dvh-96px),820px)] flex items-center justify-center"
+      className="relative w-full overflow-hidden bg-slate-950 text-white min-h-[max(560px,calc(100svh-106px))] lg:min-h-[max(600px,calc(100svh-73px))] flex items-center justify-center"
     >
       {/* Background Image - LCP Element */}
       <div className="absolute inset-0">
         {isKnownHero ? (
-          <picture className="w-full h-full">
+          <picture className="w-full h-full block">
             <source media="(max-width: 640px)" srcSet={mobileBg} type="image/webp" width="640" height="357" />
             <source media="(min-width: 641px)" srcSet={desktopBg} type="image/webp" width="1376" height="768" />
             <img
@@ -46,7 +46,7 @@ export const HeroSection: React.FC = () => {
               decoding="async"
               width={1376}
               height={768}
-              className="w-full h-full object-cover object-center transform scale-105 transition-opacity duration-700"
+              className="w-full h-full object-cover object-center transition-opacity duration-700"
               referrerPolicy="no-referrer"
             />
           </picture>
@@ -65,17 +65,17 @@ export const HeroSection: React.FC = () => {
                 setImgSrc(FALLBACK_HERO_IMAGE);
               }
             }}
-            className="w-full h-full object-cover object-center transform scale-105 transition-opacity duration-700"
+            className="w-full h-full object-cover object-center transition-opacity duration-700"
             referrerPolicy="no-referrer"
           />
         )}
         {/* Subtle contrast dark gradient for luxury table atmosphere and crisp legibility */}
-        <div className="absolute inset-0 bg-slate-950/65 via-slate-950/50 to-slate-950/75" />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-black/40" />
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/55 via-slate-950/45 to-slate-950/80" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-black/35" />
       </div>
 
       {/* Hero Content Container - Center Aligned */}
-      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 w-full flex flex-col items-center text-center -translate-y-2 sm:-translate-y-6 lg:-translate-y-8">
+      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-24 sm:pt-14 sm:pb-28 w-full flex flex-col items-center text-center">
         
         {/* Certified Badge */}
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[#E5B54F] text-xs font-bold tracking-wider uppercase mb-6 shadow-lg break-keep">

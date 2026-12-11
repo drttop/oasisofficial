@@ -11,7 +11,7 @@ export const Footer: React.FC = () => {
           {/* Copyright & Essential Info */}
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
             <span className="font-bold text-white">
-              {siteConfig.siteName || '오아시스 공식 에이전트'}
+              {siteConfig.siteName || '오아시스 에이전시'}
             </span>
             <span className="text-slate-500 hidden sm:inline">|</span>
             <span>대표: {siteConfig.representative || '강태진 대표 디렉터'}</span>
@@ -19,7 +19,7 @@ export const Footer: React.FC = () => {
             <span>{siteConfig.licenseNumber || 'PAGCOR · GAB · PCSO Official Certified VIP Agency'}</span>
             <span className="text-slate-500 hidden sm:inline">|</span>
             <span className="text-slate-300">
-              Copyright © {new Date().getFullYear()} {siteConfig.siteName || 'OASIS'}. All rights reserved.
+              Copyright © {new Date().getFullYear()} {siteConfig.siteName || '오아시스 에이전시'}. All rights reserved.
             </span>
           </div>
 

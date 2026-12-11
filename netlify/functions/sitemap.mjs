@@ -1,9 +1,19 @@
+import { KNOWN_THUMBS } from './thumb-map.mjs';
+
 const PROJECT_ID = 'bold-course-v8chg';
 const DATABASE_ID = 'app-database';
 const SITE_URL = 'https://oasis46.com';
+const BRAND_NAME = '오아시스 에이전시';
 
 const escapeXml = (str = '') =>
   String(str)
+    .replace(/&amp;/gi, '&')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&#x27;/gi, "'")
+    .replace(/&nbsp;/gi, ' ')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -29,6 +39,7 @@ async function fetchAllPostsMetadata() {
     params.append('mask.fieldPaths', 'title');
     params.append('mask.fieldPaths', 'date');
     params.append('mask.fieldPaths', 'category');
+    params.append('mask.fieldPaths', 'thumbnail');
     params.append('mask.fieldPaths', 'isDeleted');
     params.append('mask.fieldPaths', 'createdAt');
     params.append('mask.fieldPaths', 'isPinned');
@@ -50,6 +61,7 @@ async function fetchAllPostsMetadata() {
         const title = getFieldValue(fields.title) || '';
         const date = getFieldValue(fields.date) || '';
         const category = getFieldValue(fields.category) || '매거진';
+        const thumbnail = getFieldValue(fields.thumbnail) || '';
         const isDeleted = Boolean(getFieldValue(fields.isDeleted));
         const isPinned = Boolean(getFieldValue(fields.isPinned));
         const createdAt = Number(getFieldValue(fields.createdAt) || 0);
@@ -58,7 +70,7 @@ async function fetchAllPostsMetadata() {
           continue;
         }
 
-        posts.push({ id, title, date, category, isPinned, createdAt });
+        posts.push({ id, title, date, category, thumbnail, isPinned, createdAt });
       }
     }
 
@@ -76,6 +88,15 @@ async function fetchAllPostsMetadata() {
   return posts;
 }
 
+function resolveSitemapThumb(post) {
+  const t = post.thumbnail || '';
+  if (t.startsWith('/')) return `${SITE_URL}${t}`;
+  if (/^https?:\/\//i.test(t)) return t;
+  const known = KNOWN_THUMBS[post.id];
+  if (known) return known.startsWith('/') ? `${SITE_URL}${known}` : known;
+  return `${SITE_URL}/logo.jpg`;
+}
+
 export async function handler() {
   const todayStr = new Date().toISOString().split('T')[0];
 
@@ -85,15 +106,16 @@ export async function handler() {
     const postEntries = posts
       .map((post) => {
         const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(post.date) ? post.date : todayStr;
-        const cleanTitle = escapeXml(post.title || '오아시스 VIP 리포트');
+        const cleanTitle = escapeXml(post.title || '오아시스 에이전시 VIP 리포트');
         const loc = `${SITE_URL}/?post=${encodeURIComponent(post.id)}`;
+        const thumbUrl = resolveSitemapThumb(post);
         return `  <url>
     <loc>${escapeXml(loc)}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>${SITE_URL}/logo.jpg</image:loc>
+      <image:loc>${escapeXml(thumbUrl)}</image:loc>
       <image:title>${cleanTitle}</image:title>
     </image:image>
   </url>`;
@@ -102,8 +124,6 @@ export async function handler() {
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <!-- Main Home Page -->
   <url>
@@ -113,7 +133,7 @@ export async function handler() {
     <priority>1.0</priority>
     <image:image>
       <image:loc>${SITE_URL}/logo.jpg</image:loc>
-      <image:title>오아시스 VIP 에이전시 공식 로고</image:title>
+      <image:title>${escapeXml(BRAND_NAME)} 공식 로고</image:title>
     </image:image>
   </url>
 
@@ -127,7 +147,6 @@ ${postEntries}
       headers: {
         'Content-Type': 'application/xml; charset=utf-8',
         'Cache-Control': 'public, max-age=300, s-maxage=300',
-        'X-Robots-Tag': 'noindex',
       },
       body: xml,
     };

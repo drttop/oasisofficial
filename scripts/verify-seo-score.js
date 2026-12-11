@@ -10,23 +10,27 @@ console.log('🔍 Running 100-Point SEO & Performance Integrity Verification...'
 
 let errors = [];
 
-// 1. Single H1 Tag Check
+// 1. Single H1 Tag Check (1 static H1 inside #root for non-JS crawlers, 0 inside noscript, 1 React H1 in HeroSection)
 try {
   const indexHtml = readFileSync(join(rootDir, 'index.html'), 'utf8');
   const heroSection = readFileSync(join(rootDir, 'src/components/sections/HeroSection.tsx'), 'utf8');
-  
+
+  const noscriptBlock = (indexHtml.match(/<noscript id="seo-crawlable-fallback">[\s\S]*?<\/noscript>/i) || [''])[0];
+  const h1InNoscript = (noscriptBlock.match(/<h1[\s>]/gi) || []).length;
   const h1InHtml = (indexHtml.match(/<h1[\s>]/gi) || []).length;
   const h1InHero = (heroSection.match(/<h1[\s>]/gi) || []).length;
-  const totalH1 = h1InHtml + h1InHero;
 
-  if (h1InHtml > 0) {
-    errors.push(`❌ index.html contains ${h1InHtml} <h1 tags. index.html should have 0 <h1 tags (use <h2> in noscript).`);
+  if (h1InNoscript > 0) {
+    errors.push(`❌ <noscript> contains ${h1InNoscript} <h1> tags (must be 0).`);
+  }
+  if (h1InHtml !== 1) {
+    errors.push(`❌ index.html contains ${h1InHtml} <h1> tags inside #root. Exactly 1 static <h1> is required for non-JS crawlers.`);
   }
   if (h1InHero !== 1) {
-    errors.push(`❌ HeroSection.tsx contains ${h1InHero} <h1 tags. Exactly 1 <h1 tag is required.`);
+    errors.push(`❌ HeroSection.tsx contains ${h1InHero} <h1> tags. Exactly 1 <h1> tag is required.`);
   }
-  if (totalH1 === 1) {
-    console.log('✅ H1 Tag Verification Passed: Exactly 1 single H1 on page.');
+  if (h1InNoscript === 0 && h1InHtml === 1 && h1InHero === 1) {
+    console.log('✅ H1 Tag Verification Passed: 1 static H1 in #root + 1 hydrated H1 in HeroSection (0 in noscript).');
   }
 } catch (e) {
   errors.push(`❌ H1 verification error: ${e.message}`);
@@ -83,7 +87,7 @@ try {
   errors.push(`❌ WebP verification error: ${e.message}`);
 }
 
-// 5. Sitemap & robots.txt Verification
+// 5. Sitemap, RSS, 404 & robots.txt Verification
 try {
   const sitemapPath = join(rootDir, 'public/sitemap.xml');
   if (!existsSync(sitemapPath)) {
@@ -95,6 +99,24 @@ try {
     } else {
       console.log('✅ Sitemap Verification Passed: public/sitemap.xml is valid and present.');
     }
+  }
+
+  const rssPath = join(rootDir, 'public/rss.xml');
+  if (!existsSync(rssPath)) {
+    errors.push('❌ public/rss.xml is missing');
+  } else {
+    const rssContent = readFileSync(rssPath, 'utf8');
+    if (!rssContent.includes('<rss') || !rssContent.includes('https://oasis46.com/')) {
+      errors.push('❌ public/rss.xml has invalid format');
+    } else {
+      console.log('✅ RSS Verification Passed: public/rss.xml is valid and present.');
+    }
+  }
+
+  if (!existsSync(join(rootDir, 'public/404.html'))) {
+    errors.push('❌ public/404.html is missing');
+  } else {
+    console.log('✅ 404 Verification Passed: public/404.html is present.');
   }
 
   const robotsPath = join(rootDir, 'public/robots.txt');

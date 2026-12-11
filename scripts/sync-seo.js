@@ -88,7 +88,14 @@ async function syncSEO() {
 
   const cleanSnippet = (text) => {
     if (!text) return '';
-    return text
+    return String(text)
+      .replace(/&amp;/gi, '&')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&#x27;/gi, "'")
+      .replace(/&nbsp;/gi, ' ')
       .replace(/\[[^\]]+\]/g, ' ')
       .replace(/\*\*/g, '')
       .replace(/<[^>]+>/g, ' ')
@@ -97,10 +104,12 @@ async function syncSEO() {
       .trim();
   };
 
+  const targetSiteName = (siteConfig && siteConfig.siteName) || '오아시스 에이전시';
+
   // 1. Generate postMap dictionary for index.html inline script with aliases
   const postMapObj = {};
   for (const post of posts) {
-    const title = `${(post.title || '').replace(/'/g, "\\'")} | 오아시스`;
+    const title = `${(post.title || '').replace(/'/g, "\\'")} | ${targetSiteName}`;
     let rawSummary = cleanSnippet(post.summary);
     if (rawSummary.length < 50 && post.content) {
       const cleanContent = cleanSnippet(post.content);
@@ -173,15 +182,46 @@ async function syncSEO() {
     return `              '${id}': {\n                title: '${data.title}',\n                desc: '${data.desc}',\n                image: '${data.image || 'https://oasis46.com/logo.jpg'}'\n              }`;
   }).join(',\n');
 
-  // 2. Generate noscript HTML articles
-  const noscriptArticles = posts.map((post) => {
+  const escapeHtml = (str = '') =>
+    String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+  const escapeXml = (str = '') =>
+    String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+
+  const toRfc822 = (dateStr, createdAt) => {
+    if (typeof dateStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+      const parsed = new Date(`${dateStr}T09:00:00+09:00`);
+      if (!Number.isNaN(parsed.getTime())) return parsed.toUTCString();
+    }
+    if (typeof createdAt === 'number' && createdAt > 0) {
+      const parsed = new Date(createdAt);
+      if (!Number.isNaN(parsed.getTime())) return parsed.toUTCString();
+    }
+    return new Date().toUTCString();
+  };
+
+  const indexablePosts = posts.filter((p) => p.category !== '공지사항' && !String(p.id).startsWith('notice-'));
+
+  // 2. Generate visible semantic articles inside #root for non-JS crawlers (Naver Yeti, etc.)
+  const ssrArticles = indexablePosts.map((post) => {
     let rawSummary = cleanSnippet(post.summary);
     if (rawSummary.length < 60 && post.content) {
       const cleanContent = cleanSnippet(post.content);
       rawSummary = (rawSummary ? `${rawSummary} - ` : '') + cleanContent;
     }
-    const cleanDesc = rawSummary.slice(0, 180);
-    return `        <article style="margin-bottom: 24px;">\n          <h2><a href="https://oasis46.com/?post=${post.id}">${post.title}</a></h2>\n          <p>${cleanDesc}</p>\n        </article>`;
+    const cleanDesc = escapeHtml(rawSummary.slice(0, 200));
+    const safeTitle = escapeHtml(post.title || 'VIP 리포트');
+    return `          <article style="margin-bottom:20px;">\n            <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/?post=${encodeURIComponent(post.id)}" style="color:#30308A;">${safeTitle}</a></h3>\n            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">${cleanDesc}</p>\n          </article>`;
   }).join('\n');
 
   // 3. Update index.html
@@ -192,72 +232,123 @@ async function syncSEO() {
     const postMapRegex = /var postMap = \{[\s\S]*?\};/;
     const newPostMap = `var postMap = {\n${postMapEntries}\n            };`;
     if (postMapRegex.test(indexHtml)) {
-      indexHtml = indexHtml.replace(postMapRegex, newPostMap);
+      indexHtml = indexHtml.replace(postMapRegex, () => newPostMap);
     }
 
-    const targetSiteName = (siteConfig && siteConfig.siteName) || '마닐라 오아시스에이전시';
+    // Update visible #root semantic SSR block (H2/H3/articles, keeping single H1 in hero shell)
+    const ssrContentRegex = /<!-- SSR_DYNAMIC_CONTENT_START -->[\s\S]*?<!-- SSR_DYNAMIC_CONTENT_END -->/;
+    const newSsrContent = `<!-- SSR_DYNAMIC_CONTENT_START -->
+        <section style="margin-bottom:36px;">
+          <h2 style="font-size:22px;font-weight:800;margin:0 0 12px;color:#0f172a;">${escapeHtml(targetSiteName)} — 필리핀 마닐라·클락 5성급 리조트 공식 VIP 에이전시</h2>
+          <p style="font-size:15px;line-height:1.7;color:#334155;margin:0 0 12px;">${escapeHtml(targetSiteName)}는 필리핀 마닐라 엔터테인먼트 시티(오카다 마닐라, 솔레어 리조트, 시티오브드림즈 COD, 뉴포트 월드 리조트) 및 클락(한 카지노, 디하이츠, 로이스) 공식 VIP 컨시어지 서비스를 제공합니다.</p>
+          <p style="font-size:15px;line-height:1.7;color:#334155;margin:0;">13년 현지 직영 운영 경험을 바탕으로 5성급 스위트룸 프리룸 지원, 공항 VIP 패스트트랙 입국 의전, 전용 리무진 픽업 및 24시간 한국인 1:1 전담 케어를 안내합니다.</p>
+        </section>
+        <section style="margin-bottom:36px;">
+          <h2 style="font-size:20px;font-weight:700;margin:0 0 16px;color:#0f172a;">주요 제휴 리조트 및 VIP 가이드</h2>
+          <ul style="padding-left:20px;margin:0;line-height:1.8;color:#334155;font-size:14px;">
+            <li>오카다 마닐라 (Okada Manila) — 마닐라 베이 최대 규모 복합 리조트 및 스위트룸 프리룸 지원</li>
+            <li>솔레어 리조트 (Solaire Resort &amp; Casino) — 베이타워·스카이타워 VIP 객실 및 전용 라운지</li>
+            <li>시티오브드림즈 (City of Dreams Manila) — 누와·노부·하얏트 5성급 호텔 제휴</li>
+            <li>뉴포트 월드 리조트 &amp; 클락 한 카지노 — 공항 직결 호텔 및 프라이빗 VIP 살롱</li>
+          </ul>
+        </section>
+        <section>
+          <h2 style="font-size:20px;font-weight:700;margin:0 0 16px;color:#0f172a;">커뮤니티 매거진 및 VIP 프로모션 안내 (${indexablePosts.length}건)</h2>
+${ssrArticles}
+        </section>
+        <!-- SSR_DYNAMIC_CONTENT_END -->`;
+    if (ssrContentRegex.test(indexHtml)) {
+      indexHtml = indexHtml.replace(ssrContentRegex, () => newSsrContent);
+    }
 
-    // Update noscript block (specifically target crawlable fallback in body, ensure only 1 H1 exists on page)
+    // Keep noscript concise (no duplicated articles twice in HTML)
     const noscriptRegex = /<noscript id="seo-crawlable-fallback">[\s\S]*?<\/noscript>/;
-    const newNoscript = `<noscript id="seo-crawlable-fallback">\n      <main style="padding: 20px; font-family: sans-serif; max-width: 900px; margin: 0 auto;">\n        <h2 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 0.75rem;">${targetSiteName} | 오아시스 VIP 에이전시 공식 커뮤니티 및 가이드</h2>\n        <p>${targetSiteName} 공식 웹사이트 - 필리핀 마닐라 & 클락 최고급 카지노 VIP 정킷 에이전시 오아시스의 공식 안내, 멤버십 혜택, 호텔 프로모션 및 여행 가이드입니다.</p>\n        \n${noscriptArticles}\n      </main>\n    </noscript>`;
+    const newNoscript = `<noscript id="seo-crawlable-fallback">\n      <div style="padding:16px;text-align:center;font-family:sans-serif;color:#334155;">\n        <p>${escapeHtml(targetSiteName)} 공식 웹사이트입니다. 원활한 서비스 이용을 위해 브라우저에서 JavaScript를 활성화해 주세요.</p>\n      </div>\n    </noscript>`;
     if (noscriptRegex.test(indexHtml)) {
-      indexHtml = indexHtml.replace(noscriptRegex, newNoscript);
+      indexHtml = indexHtml.replace(noscriptRegex, () => newNoscript);
     }
 
-    // Ensure og:site_name matches targetSiteName
-    const ogSiteNameRegex = /<meta property="og:site_name" content=".*?" \/>/;
-    if (ogSiteNameRegex.test(indexHtml)) {
-      indexHtml = indexHtml.replace(ogSiteNameRegex, `<meta property="og:site_name" content="${targetSiteName}" />`);
-    }
+    // Ensure site name meta tags match targetSiteName
+    const safeBrand = escapeHtml(targetSiteName);
+    indexHtml = indexHtml.replace(/<meta property="og:site_name" content=".*?" \/>/, () => `<meta property="og:site_name" content="${safeBrand}" />`);
+    indexHtml = indexHtml.replace(/<meta name="application-name" content=".*?" \/>/, () => `<meta name="application-name" content="${safeBrand}" />`);
+    indexHtml = indexHtml.replace(/<meta name="apple-mobile-web-app-title" content=".*?" \/>/, () => `<meta name="apple-mobile-web-app-title" content="${safeBrand}" />`);
 
-    // If siteConfig has a custom seoTitle/seoDescription, ensure fallback in index.html is also updated
+    // If siteConfig has a custom seoTitle/seoDescription, ensure fallback & twitter tags in index.html are also updated
     if (siteConfig && siteConfig.seoTitle) {
-      const titleRegex = /<title>.*?<\/title>/;
-      indexHtml = indexHtml.replace(titleRegex, `<title>${siteConfig.seoTitle}</title>`);
-      
-      const ogTitleRegex = /<meta property="og:title" content=".*?" \/>/;
-      indexHtml = indexHtml.replace(ogTitleRegex, `<meta property="og:title" content="${siteConfig.seoTitle}" />`);
+      const safeSeoTitle = escapeHtml(siteConfig.seoTitle);
+      indexHtml = indexHtml.replace(/<title>.*?<\/title>/, () => `<title>${safeSeoTitle}</title>`);
+      indexHtml = indexHtml.replace(/<meta property="og:title" content=".*?" \/>/, () => `<meta property="og:title" content="${safeSeoTitle}" />`);
+      indexHtml = indexHtml.replace(/<meta name="twitter:title" content=".*?" \/>/, () => `<meta name="twitter:title" content="${safeSeoTitle}" />`);
     }
 
     if (siteConfig && siteConfig.seoDescription) {
-      const descRegex = /<meta name="description" content=".*?" \/>/;
-      indexHtml = indexHtml.replace(descRegex, `<meta name="description" content="${siteConfig.seoDescription}" />`);
-
-      const ogDescRegex = /<meta property="og:description" content=".*?" \/>/;
-      indexHtml = indexHtml.replace(ogDescRegex, `<meta property="og:description" content="${siteConfig.seoDescription}" />`);
+      const safeSeoDesc = escapeHtml(siteConfig.seoDescription);
+      indexHtml = indexHtml.replace(/<meta name="description" content=".*?" \/>/, () => `<meta name="description" content="${safeSeoDesc}" />`);
+      indexHtml = indexHtml.replace(/<meta property="og:description" content=".*?" \/>/, () => `<meta property="og:description" content="${safeSeoDesc}" />`);
+      indexHtml = indexHtml.replace(/<meta name="twitter:description" content=".*?" \/>/, () => `<meta name="twitter:description" content="${safeSeoDesc}" />`);
     }
 
+    // Keep JSON-LD WebSite & Organization "name" in sync with targetSiteName
+    indexHtml = indexHtml.replace(
+      /("@type":\s*"(?:WebSite|Organization)",[\s\S]*?"name":\s*)"[^"]*"/g,
+      (_, prefix) => `${prefix}${JSON.stringify(targetSiteName)}`
+    );
+
     writeFileSync(indexHtmlPath, indexHtml, 'utf8');
-    console.log('✅ Updated index.html with all latest posts and SEO tags.');
+    console.log('✅ Updated index.html with all latest posts, semantic #root content, and SEO tags.');
   }
 
-  // 4. Update public/sitemap.xml
+  // 4. Update public/sitemap.xml & public/rss.xml
   const todayStr = new Date().toISOString().split('T')[0];
+
+  const thumbMap = {};
   const sitemapUrls = [
-    `  <!-- Main Home Page -->\n  <url>\n    <loc>https://oasis46.com/</loc>\n    <lastmod>${todayStr}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n    <image:image>\n      <image:loc>https://oasis46.com/logo.jpg</image:loc>\n      <image:title>오아시스 VIP 에이전시 공식 로고</image:title>\n    </image:image>\n  </url>`,
-    `  <!-- Community Individual Posts (${posts.length} entries) -->`,
-    ...posts.map((post) => {
+    `  <!-- Main Home Page -->\n  <url>\n    <loc>https://oasis46.com/</loc>\n    <lastmod>${todayStr}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n    <image:image>\n      <image:loc>https://oasis46.com/logo.jpg</image:loc>\n      <image:title>${escapeXml(targetSiteName)} 공식 로고</image:title>\n    </image:image>\n  </url>`,
+    `  <!-- Community Individual Posts (${indexablePosts.length} entries) -->`,
+    ...indexablePosts.map((post) => {
       const postDate = post.date || todayStr;
       let thumb = post.thumbnail;
       if (thumb && thumb.startsWith('/')) {
+        thumbMap[post.id] = thumb;
         thumb = 'https://oasis46.com' + thumb;
       } else if (!thumb || !thumb.startsWith('http') || thumb.startsWith('data:')) {
         const thumbFile = `post_${post.id}_thumb.webp`;
         if (existsSync(resolve(rootDir, `public/images/posts/${thumbFile}`))) {
+          thumbMap[post.id] = `/images/posts/${thumbFile}`;
           thumb = `https://oasis46.com/images/posts/${thumbFile}`;
         } else {
           thumb = 'https://oasis46.com/logo.jpg';
         }
       }
-      const cleanTitle = (post.title || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-      return `  <url>\n    <loc>https://oasis46.com/?post=${post.id}</loc>\n    <lastmod>${postDate}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n    <image:image>\n      <image:loc>${thumb.replace(/&/g, '&amp;')}</image:loc>\n      <image:title>${cleanTitle}</image:title>\n    </image:image>\n  </url>`;
+      const cleanTitle = escapeXml(post.title || '');
+      return `  <url>\n    <loc>https://oasis46.com/?post=${encodeURIComponent(post.id)}</loc>\n    <lastmod>${postDate}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n    <image:image>\n      <image:loc>${escapeXml(thumb)}</image:loc>\n      <image:title>${cleanTitle}</image:title>\n    </image:image>\n  </url>`;
     })
   ].join('\n\n');
 
-  const fullSitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n        xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"\n        xmlns:xhtml="http://www.w3.org/1999/xhtml"\n        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${sitemapUrls}\n</urlset>\n`;
+  writeFileSync(
+    resolve(rootDir, 'netlify/functions/thumb-map.mjs'),
+    `// Auto-generated by scripts/sync-seo.js\nexport const KNOWN_THUMBS = ${JSON.stringify(thumbMap, null, 2)};\n`,
+    'utf8'
+  );
+
+  const fullSitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${sitemapUrls}\n</urlset>\n`;
 
   writeFileSync(sitemapPath, fullSitemapXml, 'utf8');
-  console.log(`✅ Successfully generated public/sitemap.xml with ${posts.length} dynamic posts.`);
+  console.log(`✅ Successfully generated public/sitemap.xml with ${indexablePosts.length} dynamic posts.`);
+
+  const rssItems = indexablePosts.map((post) => {
+    const link = `https://oasis46.com/?post=${encodeURIComponent(post.id)}`;
+    const rawDesc = cleanSnippet(post.summary) || cleanSnippet(post.content);
+    const desc = rawDesc.slice(0, 400) || `${post.title} - ${targetSiteName}`;
+    const authorName = (post.author || targetSiteName).replace(/[()<>]/g, '').trim() || targetSiteName;
+    return `    <item>\n      <title>${escapeXml(post.title || '오아시스 VIP 리포트')}</title>\n      <link>${escapeXml(link)}</link>\n      <guid isPermaLink="true">${escapeXml(link)}</guid>\n      <category>${escapeXml(post.category || '매거진')}</category>\n      <author>${escapeXml(`vip@oasis-agent.com (${authorName})`)}</author>\n      <dc:creator>${escapeXml(authorName)}</dc:creator>\n      <pubDate>${toRfc822(post.date, post.createdAt)}</pubDate>\n      <description>${escapeXml(desc)}</description>\n    </item>`;
+  }).join('\n');
+
+  const fullRssXml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">\n  <channel>\n    <title>${escapeXml(targetSiteName)} | 필리핀 마닐라 카지노 공식 VIP 에이전시</title>\n    <link>https://oasis46.com/</link>\n    <atom:link href="https://oasis46.com/rss.xml" rel="self" type="application/rss+xml" />\n    <description>${escapeXml(targetSiteName)} - 필리핀 마닐라 및 클락 5성급 카지노 리조트 공식 VIP 에이전트 프로모션, 호텔 정보 및 여행 가이드</description>\n    <language>ko</language>\n    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>\n${rssItems}\n  </channel>\n</rss>\n`;
+
+  writeFileSync(resolve(rootDir, 'public/rss.xml'), fullRssXml, 'utf8');
+  console.log(`✅ Successfully generated public/rss.xml with ${indexablePosts.length} items.`);
 }
 
 syncSEO().then(() => {

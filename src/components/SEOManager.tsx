@@ -118,7 +118,7 @@ export const SEOManager: React.FC = () => {
 
     if (isPostEditorOpen) {
       userClosedRef.current = false;
-      const brand = siteConfig.siteName || '마닐라 오아시스에이전시';
+      const brand = siteConfig.siteName || '오아시스 에이전시';
       document.title = editingPost
         ? `게시글 수정: ${editingPost.title} | ${brand}`
         : `새 게시글 작성 | 커뮤니티 | ${brand}`;

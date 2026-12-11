@@ -122,12 +122,12 @@ export const Header: React.FC = () => {
               onClick={(e) => scrollToSection(e, '#home')}
               className="flex items-center group transition-transform hover:scale-105"
               id="brand-logo-link"
-              aria-label="마닐라 오아시스에이전시 홈으로 이동"
+              aria-label="오아시스 에이전시 홈으로 이동"
             >
-              <span className="sr-only">마닐라 오아시스에이전시 홈</span>
+              <span className="sr-only">오아시스 에이전시 홈</span>
               <img
                 src={siteConfig.headerLogo || "/images/oasis_header_logo.webp"}
-                alt={siteConfig.siteName || "OASIS VIP"}
+                alt={siteConfig.siteName || "오아시스 에이전시"}
                 width={200}
                 height={42}
                 fetchPriority="high"

@@ -21,6 +21,7 @@ import {
   initialFAQs,
   initialInquiryLeads,
 } from '../data/initialData';
+import { findPostByIdOrAlias } from '../utils/seo';
 
 interface SiteContextType {
   connectedDatabaseId: string;
@@ -460,21 +461,7 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (targetPostId) {
         const saved = localStorage.getItem(STORAGE_KEYS.POSTS);
         const postsList: PostItem[] = saved ? JSON.parse(saved) : initialPosts;
-        const normTarget = String(targetPostId).toLowerCase();
-        return (
-          postsList.find((p) => {
-            const pId = String(p.id).toLowerCase();
-            if (pId === normTarget) return true;
-            if (pId === `post-${normTarget}`) return true;
-            if (normTarget === `post-${pId}`) return true;
-            if (normTarget === '8' && pId === 'post-2') return true;
-            if (normTarget === '9' && pId === 'post-3') return true;
-            if (normTarget === '10' && pId === 'post-4') return true;
-            if (normTarget === '6' && pId === 'post-6') return true;
-            if (normTarget === '1' && pId === 'post-1') return true;
-            return false;
-          }) || null
-        );
+        return findPostByIdOrAlias(postsList, targetPostId) || null;
       }
     } catch {
       // fallback
@@ -497,21 +484,7 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const saved = localStorage.getItem(STORAGE_KEYS.POSTS);
       const postsList: PostItem[] = saved ? JSON.parse(saved) : initialPosts;
-      const normTarget = String(targetPostId).toLowerCase();
-      const matched = postsList.some((p) => {
-        const pId = String(p.id).toLowerCase();
-        return (
-          pId === normTarget ||
-          pId === `post-${normTarget}` ||
-          normTarget === `post-${pId}` ||
-          (normTarget === '8' && pId === 'post-2') ||
-          (normTarget === '9' && pId === 'post-3') ||
-          (normTarget === '10' && pId === 'post-4') ||
-          (normTarget === '6' && pId === 'post-6') ||
-          (normTarget === '1' && pId === 'post-1')
-        );
-      });
-      return !matched;
+      return !findPostByIdOrAlias(postsList, targetPostId);
     } catch {
       return false;
     }
@@ -786,12 +759,22 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     singlePostResolvedRef.current = true;
     const cleanId = String(targetPostId).trim();
-    const candidates = Array.from(
-      new Set([
-        cleanId,
-        cleanId.startsWith('post-') ? cleanId.replace(/^post-/, '') : `post-${cleanId}`,
-      ])
-    );
+    const lowerId = cleanId.toLowerCase();
+    const restAliases: Record<string, string> = {
+      '0': 'promo-3',
+      '4': 'post-8',
+      'post-4': 'post-8',
+      'post-1791016734781-bbt9': 'promo-2',
+      'post-1791016351516-bgbw': 'promo-1',
+    };
+    const rawCandidates = [cleanId];
+    if (restAliases[lowerId]) rawCandidates.unshift(restAliases[lowerId]);
+    if (!/^(post-|promo-|notice-)/i.test(cleanId)) {
+      rawCandidates.push(`post-${cleanId}`, `promo-${cleanId}`);
+    } else if (cleanId.startsWith('post-')) {
+      rawCandidates.push(cleanId.replace(/^post-/, ''));
+    }
+    const candidates = Array.from(new Set(rawCandidates));
 
     let isCancelled = false;
     (async () => {

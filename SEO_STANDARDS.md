@@ -5,10 +5,12 @@
 ---
 
 ### 1. 단일 H1 태그 원칙 (Single H1 Tag Rule)
-* **원칙**: 전체 HTML 문서 및 렌더링된 컴포넌트 트리를 통틀어 **`<h1>` 태그는 정확히 1개**만 존재해야 합니다.
-* **위치**: `src/components/sections/HeroSection.tsx`의 메인 히어로 타이틀에만 `<h1>`을 사용합니다.
+* **원칙**: 정적 초기 HTML(`index.html` `#root` 내부)과 React 렌더링 후 DOM(`src/components/sections/HeroSection.tsx`) 각각에 **`<h1>` 태그는 정확히 1개**만 존재해야 합니다. (`createRoot`가 `#root`를 교체하므로 렌더링 후 최종 DOM에도 `<h1>`은 항상 1개입니다.)
+* **위치**:
+  - 정적 HTML(`index.html`): `#root` 히어로 셸 내부 `<h1>` 1개 (네이버 `Yeti` 등 비JS 크롤러 대응)
+  - React 컴포넌트: `src/components/sections/HeroSection.tsx` 메인 히어로 타이틀 `<h1>` 1개
 * **금지 사항**:
-  - `index.html` 내의 `<noscript>` 크롤러 폴백 블록에 `<h1>` 사용 금지 (반드시 `<h2>` 사용).
+  - `index.html` 내의 `<noscript>` 블록에 `<h1>` 사용 금지.
   - 커뮤니티, 카지노, 명소 등 하위 섹션 제목은 반드시 `<h2>` 이하(`<h3>`, `<h4>` 등) 사용.
   - 모달 팝업 내부 제목은 `<h2>` 또는 `<h3>` 사용.
 
@@ -36,7 +38,7 @@
 ### 4. 구조화 데이터 (Schema.org JSON-LD) 일관성
 * **@graph 연결성**:
   - `WebSite` 엔티티의 `publisher`는 `{ "@id": "https://oasis46.com/#organization" }`로 직접 참조합니다. (중복 카운트를 유발하는 인라인 `@type: "Organization"` 선언 금지)
-  - `Organization` 엔티티는 단 1개만 정의되며, `sameAs`에 위키데이터(Wikidata) 신뢰 출처 및 공식 SNS가 포함되어야 합니다.
+  - `Organization` 엔티티는 단 1개만 정의되며, `sameAs`에는 실제 공식 채널(텔레그램·카카오톡 등)만 포함하고 `knowsAbout`에는 검증된 위키백과(Wikipedia) 엔티티만 참조합니다.
 * **신규 포스트 동기화**:
   - `npm run sync-seo` 실행 시 Firestore 포스트 목록과 `sitemap.xml` 및 `index.html` 폴백이 자동 연동됩니다.
 

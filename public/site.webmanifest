@@ -1,19 +1,19 @@
 {
-  "name": "마닐라 오아시스에이전시",
-  "short_name": "마닐라 오아시스에이전시",
+  "name": "오아시스 에이전시",
+  "short_name": "오아시스 에이전시",
   "icons": [
     {
-      "src": "/favicon-96x96.png?v=20261014",
+      "src": "/favicon-96x96.png",
       "sizes": "96x96",
       "type": "image/png"
     },
     {
-      "src": "/favicon-192x192.png?v=20261014",
+      "src": "/favicon-192x192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/favicon-512x512.png?v=20261014",
+      "src": "/favicon-512x512.png",
       "sizes": "512x512",
       "type": "image/png"
     }

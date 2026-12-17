@@ -2,11 +2,14 @@ import { AppRouteView, FAQItem, PostItem, SiteConfig } from '../types';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { RESORTS_DATA } from '../data/resortsData';
 import { stripFormattingTags } from './postContent';
+import { KNOWN_THUMBS } from './knownThumbs';
 import {
   BRAND_NAME,
   EDITORIAL_TEAM_NAME,
   SITE_URL,
+  extractFirstContentImage,
   findPostBySlugOrId,
+  formatSeoDescription,
   getPostCanonicalUrl,
   getPostPath,
   getPostSlug,
@@ -29,6 +32,15 @@ export function setMetaTag(nameOrProperty: string, content: string, isProperty =
     document.head.appendChild(meta);
   }
   meta.setAttribute('content', content);
+}
+
+export function removeMetaTag(nameOrProperty: string, isProperty = false) {
+  if (typeof document === 'undefined') return;
+  const attributeName = isProperty ? 'property' : 'name';
+  const meta = document.querySelector(`meta[${attributeName}="${nameOrProperty}"]`);
+  if (meta && meta.parentNode) {
+    meta.parentNode.removeChild(meta);
+  }
 }
 
 /**
@@ -231,11 +243,20 @@ export function applyPageSEO(
       author?: string;
       publishedTime?: string;
       section?: string;
+      isExpired?: boolean;
     }) => {
       const img = opts.image || defaultImage;
       document.title = opts.title;
 
-      setMetaTag('robots', 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1');
+      const robotsValue = opts.isExpired
+        ? 'noindex, follow'
+        : 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1';
+      const naverRobotsValue = opts.isExpired ? 'noindex, follow' : 'index, follow';
+
+      setMetaTag('robots', robotsValue);
+      setMetaTag('googlebot', robotsValue);
+      setMetaTag('yeti', naverRobotsValue);
+      setMetaTag('naverbot', naverRobotsValue);
       setMetaTag('description', opts.description);
       if (opts.keywords) setMetaTag('keywords', opts.keywords);
       setMetaTag('author', opts.author || EDITORIAL_TEAM_NAME);
@@ -246,6 +267,14 @@ export function applyPageSEO(
       setMetaTag('og:url', opts.canonicalUrl, true);
       setMetaTag('og:type', opts.ogType || 'website', true);
       setMetaTag('og:image', img, true);
+      if (img === defaultImage) {
+        setMetaTag('og:image:width', '1200', true);
+        setMetaTag('og:image:height', '630', true);
+      } else {
+        removeMetaTag('og:image:width', true);
+        removeMetaTag('og:image:height', true);
+      }
+      setMetaTag('og:image:alt', opts.title, true);
       setMetaTag('og:site_name', brandName, true);
       setMetaTag('application-name', brandName);
       setMetaTag('apple-mobile-web-app-title', brandName);
@@ -267,16 +296,22 @@ export function applyPageSEO(
     // 1. Magazine Article Route
     if (route.type === 'magazine' && post) {
       const canonicalUrl = getPostCanonicalUrl(post, origin);
-      const postTitle = `${normalizeEditorialCopy(post.title || 'VIP 리포트')} | ${brandName}`;
-      const cleanBody = post.content ? stripFormattingTags(post.content).slice(0, 160).replace(/\n/g, ' ') : '';
-      const rawDesc = post.summary ? stripFormattingTags(post.summary) : cleanBody;
-      const postDesc = (rawDesc || defaultDesc).slice(0, 160);
+      const cleanPostTitle = normalizeEditorialCopy(post.title || 'VIP 리포트');
+      const postTitle = `${cleanPostTitle} | ${brandName}`;
+      const cleanBody = post.content ? stripFormattingTags(post.content) : '';
+      const rawSummary = post.summary ? stripFormattingTags(post.summary) : '';
+      const postDesc = formatSeoDescription(rawSummary, cleanBody, defaultDesc, 70, 115);
       const postKeywords = [...(post.tags || []), post.category || '매거진', brandName].join(', ');
+      const isUsableRemoteOrLocal = (src?: string) =>
+        Boolean(src && !src.startsWith('data:') && !/pstatic\.net/i.test(src));
+
       const rawCandidate =
-        (post.thumbnail && !post.thumbnail.startsWith('data:') ? post.thumbnail : '') ||
+        (isUsableRemoteOrLocal(post.thumbnail) ? post.thumbnail : '') ||
         (Array.isArray(post.images)
-          ? post.images.find((img) => typeof img === 'string' && !img.startsWith('data:'))
+          ? post.images.find((img) => typeof img === 'string' && isUsableRemoteOrLocal(img))
           : '') ||
+        KNOWN_THUMBS[post.id] ||
+        extractFirstContentImage(post.content || '') ||
         '';
       let postImage = rawCandidate || defaultImage;
       if (postImage.startsWith('/')) postImage = `${origin}${postImage}`;
@@ -296,6 +331,7 @@ export function applyPageSEO(
         author: authorName,
         publishedTime: isoDate,
         section: post.category || '매거진',
+        isExpired: Boolean(post.isExpired),
       });
 
       const extractedFaqs = extractFaqItemsFromPost(post);

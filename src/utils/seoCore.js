@@ -80,12 +80,12 @@ export const RESORT_ROUTE_META = {
   },
   'westside-city': {
     slug: 'westside-city',
-    name: '웨스트사이트시티 리조트',
+    name: '웨스트사이드시티 리조트',
     englishName: 'Westside City Resorts World Manila',
-    title: '웨스트사이트시티 리조트 VIP 가이드 · 엔터테인먼트 시티 신규 랜드마크 | 오아시스 에이전시',
+    title: '웨스트사이드시티 리조트 VIP 가이드 · 엔터테인먼트 시티 신규 랜드마크 | 오아시스 에이전시',
     description:
-      '마닐라 엔터테인먼트 시티 차세대 초특급 복합 리조트 웨스트사이트시티 리조트(Westside City) VIP 프리룸·살롱·공항 픽업 공식 안내를 확인하세요.',
-    keywords: '웨스트사이트시티 리조트, 웨스트사이드 시티 리조트, 마닐라 신규 카지노, 엔터테인먼트 시티 리조트, 오아시스 에이전시',
+      '마닐라 엔터테인먼트 시티 차세대 초특급 복합 리조트 웨스트사이드시티 리조트(Westside City) VIP 프리룸·살롱·공항 픽업 공식 안내를 확인하세요.',
+    keywords: '웨스트사이드시티 리조트, 웨스트사이드 시티 리조트, 마닐라 신규 카지노, 엔터테인먼트 시티 리조트, 오아시스 에이전시',
     image: '/images/spots/spot_item_8.webp',
   },
   'clark-hann': {
@@ -344,8 +344,28 @@ export function resolvePostIdFromSlug(slug) {
   return null;
 }
 
+export function decodeHtmlEntities(text = '') {
+  if (!text) return '';
+  return String(text)
+    .replace(/&amp;/gi, '&')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&#x27;|&apos;/gi, "'");
+}
+
+export function escapeXml(str = '') {
+  return decodeHtmlEntities(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
 /**
- * Normalizes AI-style English headings & inconsistent staff names into natural Korean editorial copy
+ * Normalizes AI-style English headings, staff names, typos & repeated exclamation marks
  */
 export function normalizeEditorialCopy(text = '') {
   if (!text) return '';
@@ -359,7 +379,97 @@ export function normalizeEditorialCopy(text = '') {
     .replace(/결론 및 이용 전 체크포인트/g, '마무리 및 이용 전 체크포인트')
     .replace(/#강실장\b/g, '#오아시스에디토리얼팀')
     .replace(/강실장|김부장/g, '오아시스 전담 매니저')
-    .replace(/전담\s*실장/g, '전담 매니저');
+    .replace(/전담\s*실장/g, '전담 매니저')
+    .replace(/웨스트사이트\s*시티/g, '웨스트사이드시티')
+    .replace(
+      /마닐라 에이전시 완벽 가이드:\s*패키지와의 차이부터 리조트·공항·요금·차이/g,
+      '마닐라 에이전시 완벽 가이드: 패키지와의 차이부터 리조트·공항·요금까지'
+    )
+    .replace(/(^|[\s(>'"‘“])티오브드림즈/g, '$1시티오브드림즈')
+    .replace(/토마스 모라토\s*'홀리데이 푸드 바자(?!')/g, "토마스 모라토 '홀리데이 푸드 바자'")
+    .replace(/!{2,}/g, '!');
+}
+
+function stripMarkupForMeta(text = '') {
+  return normalizeEditorialCopy(
+    decodeHtmlEntities(String(text || ''))
+      .replace(/\[[^\]]+\]/g, ' ')
+      .replace(/\*\*/g, '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/[\r\n\t]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+  );
+}
+
+/**
+ * Truncates meta description cleanly on sentence or word boundaries without mid-word cuts (~70-115 chars)
+ */
+export function formatSeoDescription(
+  primaryText = '',
+  fallbackBodyText = '',
+  fallbackDefault = '',
+  minLen = 70,
+  maxLen = 115
+) {
+  const cleanPrimary = stripMarkupForMeta(primaryText);
+  const cleanBody = stripMarkupForMeta(fallbackBodyText);
+  const cleanDefault = stripMarkupForMeta(fallbackDefault);
+
+  let source = cleanPrimary;
+  if (source.length < minLen && cleanBody) {
+    if (!source) {
+      source = cleanBody;
+    } else if (!cleanBody.startsWith(source)) {
+      source = `${source} ${cleanBody}`;
+    } else {
+      source = cleanBody;
+    }
+  }
+  if (!source) {
+    source = cleanDefault;
+  }
+  source = source.replace(/\s+/g, ' ').trim();
+  if (source.length <= maxLen) {
+    return source.replace(/[-·,/:;\s]+$/g, '').trim();
+  }
+
+  const windowSlice = source.slice(0, maxLen);
+
+  // 1. Prefer complete sentence boundary near target range
+  let lastSentenceEnd = -1;
+  const sentenceRe = /[.!?](?=\s|$)/g;
+  let m;
+  while ((m = sentenceRe.exec(windowSlice)) !== null) {
+    if (m.index + 1 >= Math.max(45, minLen - 15)) {
+      lastSentenceEnd = m.index + 1;
+    }
+  }
+  if (lastSentenceEnd !== -1) {
+    return windowSlice.slice(0, lastSentenceEnd).trim();
+  }
+
+  // 2. Otherwise cut cleanly on last whitespace boundary (never mid-word)
+  const lastSpace = windowSlice.lastIndexOf(' ');
+  const cut = lastSpace >= Math.max(45, minLen - 25) ? windowSlice.slice(0, lastSpace) : windowSlice;
+  return cut.replace(/[-·,/:;('"\s]+$/g, '').trim();
+}
+
+/**
+ * Extracts the first usable image URL inside HTML content (skipping data: URIs and Naver hotlink-blocked URLs)
+ */
+export function extractFirstContentImage(content = '') {
+  if (!content) return '';
+  const imgRe = /<img[^>]+src=["']([^"']+)["']/gi;
+  let match;
+  while ((match = imgRe.exec(String(content))) !== null) {
+    const src = (match[1] || '').trim();
+    if (!src || src.startsWith('data:') || /pstatic\.net/i.test(src)) continue;
+    if (src.startsWith('/') || /^https?:\/\//i.test(src)) {
+      return src;
+    }
+  }
+  return '';
 }
 
 /**
@@ -390,6 +500,9 @@ export function inferRelatedResorts(post = {}) {
   }
   if (text.includes('뉴포트') || text.includes('newport') || text.includes('메리어트') || text.includes('힐튼') || text.includes('오쿠라')) {
     matched.push(RESORT_ROUTE_META['newport-world']);
+  }
+  if (text.includes('웨스트사이드') || text.includes('westside')) {
+    matched.push(RESORT_ROUTE_META['westside-city']);
   }
   if (text.includes('한 카지노') || text.includes('한카지노') || text.includes('클락') || text.includes('hann')) {
     matched.push(RESORT_ROUTE_META['clark-hann']);

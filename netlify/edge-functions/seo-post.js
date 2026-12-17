@@ -1,9 +1,13 @@
+import { KNOWN_THUMBS } from '../functions/thumb-map.mjs';
 import {
   SITE_URL,
   BRAND_NAME,
   EDITORIAL_TEAM_NAME,
   LEGACY_POST_ALIASES,
   KNOWN_POST_SLUGS,
+  decodeHtmlEntities,
+  extractFirstContentImage,
+  formatSeoDescription,
   getPostSlug,
   normalizeEditorialCopy,
 } from '../../src/utils/seoCore.js';
@@ -71,14 +75,15 @@ async function fetchSinglePostDoc(docId, signal) {
   const post = {
     id: String(data.name || docId).split('/').pop() || docId,
     slug: getFieldValue(fields.slug) || '',
-    title: getFieldValue(fields.title) || '',
-    summary: getFieldValue(fields.summary) || '',
-    content: getFieldValue(fields.content) || '',
+    title: normalizeEditorialCopy(getFieldValue(fields.title) || ''),
+    summary: normalizeEditorialCopy(getFieldValue(fields.summary) || ''),
+    content: normalizeEditorialCopy(getFieldValue(fields.content) || ''),
     date: getFieldValue(fields.date) || '',
     category: getFieldValue(fields.category) || '매거진',
     author: EDITORIAL_TEAM_NAME,
     thumbnail: getFieldValue(fields.thumbnail) || '',
     images: getFieldValue(fields.images) || [],
+    isExpired: Boolean(getFieldValue(fields.isExpired)),
   };
   post.slug = getPostSlug(post);
 
@@ -140,14 +145,15 @@ async function resolvePostBySlug(rawSlug) {
       const candidate = {
         id,
         slug: getFieldValue(fields.slug) || '',
-        title: getFieldValue(fields.title) || '',
-        summary: getFieldValue(fields.summary) || '',
-        content: getFieldValue(fields.content) || '',
+        title: normalizeEditorialCopy(getFieldValue(fields.title) || ''),
+        summary: normalizeEditorialCopy(getFieldValue(fields.summary) || ''),
+        content: normalizeEditorialCopy(getFieldValue(fields.content) || ''),
         date: getFieldValue(fields.date) || '',
         category: getFieldValue(fields.category) || '매거진',
         author: EDITORIAL_TEAM_NAME,
         thumbnail: getFieldValue(fields.thumbnail) || '',
         images: getFieldValue(fields.images) || [],
+        isExpired: Boolean(getFieldValue(fields.isExpired)),
       };
       const resolvedSlug = getPostSlug(candidate).toLowerCase();
       if (resolvedSlug === cleanSlug || id.toLowerCase() === cleanSlug) {
@@ -247,13 +253,15 @@ export default async (request, context) => {
 
   const postUrl = `${SITE_URL}/magazine/${post.slug}/`;
   const fullTitle = `${post.title || 'VIP 리포트'} | ${BRAND_NAME}`;
-  const cleanDescSource = cleanText(post.summary) || cleanText(post.content);
-  const fullDesc = (cleanDescSource || `${post.title} - ${BRAND_NAME}`).slice(0, 160);
+  const fullDesc = formatSeoDescription(post.summary, post.content, `${post.title} - ${BRAND_NAME}`, 70, 115);
 
+  const isUsableImg = (u) => typeof u === 'string' && u.trim().length > 0 && !u.trim().startsWith('data:') && !/pstatic\.net/i.test(u);
   let ogImage = `${SITE_URL}/logo.jpg`;
   const candidateImg =
-    (post.thumbnail && !post.thumbnail.startsWith('data:') ? post.thumbnail : '') ||
-    (Array.isArray(post.images) ? post.images.find((u) => typeof u === 'string' && !u.startsWith('data:')) : '') ||
+    (isUsableImg(post.thumbnail) ? post.thumbnail : '') ||
+    (Array.isArray(post.images) ? post.images.find(isUsableImg) : '') ||
+    KNOWN_THUMBS[post.id] ||
+    extractFirstContentImage(post.content || '') ||
     '';
   if (candidateImg) {
     ogImage = candidateImg.startsWith('/') ? `${SITE_URL}${candidateImg}` : candidateImg;
@@ -271,10 +279,22 @@ export default async (request, context) => {
   html = html.replace(/<meta property="og:type" content="[^"]*"\s*\/?>/i, () => `<meta property="og:type" content="article" />`);
   html = html.replace(/<meta property="og:url" content="[^"]*"\s*\/?>/i, () => `<meta property="og:url" content="${safeUrl}" />`);
   html = html.replace(/<meta property="og:image" content="[^"]*"\s*\/?>/i, () => `<meta property="og:image" content="${safeImg}" />`);
+  html = html.replace(/<meta property="og:image:alt" content="[^"]*"\s*\/?>/i, () => `<meta property="og:image:alt" content="${safeTitle}" />`);
+  if (ogImage !== `${SITE_URL}/logo.jpg`) {
+    html = html.replace(/\s*<meta property="og:image:width" content="[^"]*"\s*\/?>/gi, '');
+    html = html.replace(/\s*<meta property="og:image:height" content="[^"]*"\s*\/?>/gi, '');
+  }
   html = html.replace(/<meta name="twitter:title" content="[^"]*"\s*\/?>/i, () => `<meta name="twitter:title" content="${safeTitle}" />`);
   html = html.replace(/<meta name="twitter:description" content="[^"]*"\s*\/?>/i, () => `<meta name="twitter:description" content="${safeDesc}" />`);
   html = html.replace(/<meta name="twitter:image" content="[^"]*"\s*\/?>/i, () => `<meta name="twitter:image" content="${safeImg}" />`);
   html = html.replace(/<link rel="canonical" id="canonical-url" href="[^"]*"\s*\/?>/i, () => `<link rel="canonical" id="canonical-url" href="${safeUrl}" />`);
+
+  if (post.isExpired) {
+    html = html.replace(/<meta name="robots" content="[^"]*"\s*\/?>/i, () => '<meta name="robots" content="noindex, follow" />');
+    html = html.replace(/<meta name="googlebot" content="[^"]*"\s*\/?>/i, () => '<meta name="googlebot" content="noindex, follow" />');
+    html = html.replace(/<meta name="yeti" content="[^"]*"\s*\/?>/i, () => '<meta name="yeti" content="noindex, follow" />');
+    html = html.replace(/<meta name="naverbot" content="[^"]*"\s*\/?>/i, () => '<meta name="naverbot" content="noindex, follow" />');
+  }
 
   const isoDate = /^\d{4}-\d{2}-\d{2}$/.test(post.date) ? `${post.date}T09:00:00+09:00` : new Date().toISOString();
   const articleJsonLd = JSON.stringify(
@@ -356,6 +376,9 @@ ${articleBodyHtml}
   const newHeaders = new Headers(response.headers);
   newHeaders.set('content-type', 'text/html; charset=utf-8');
   newHeaders.set('cache-control', 'public, max-age=0, must-revalidate');
+  if (post.isExpired) {
+    newHeaders.set('x-robots-tag', 'noindex, follow');
+  }
 
   return new Response(html, {
     status: 200,

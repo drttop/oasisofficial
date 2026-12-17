@@ -16,8 +16,12 @@ import {
   getResortPath,
   normalizePagePath,
   resolvePostIdFromSlug,
+  decodeHtmlEntities,
+  escapeXml,
   normalizeEditorialCopy,
   normalizeEditorialAuthor,
+  formatSeoDescription,
+  extractFirstContentImage,
   inferRelatedResorts,
 } from './seoCore';
 
@@ -38,8 +42,12 @@ export {
   getResortPath,
   normalizePagePath,
   resolvePostIdFromSlug,
+  decodeHtmlEntities,
+  escapeXml,
   normalizeEditorialCopy,
   normalizeEditorialAuthor,
+  formatSeoDescription,
+  extractFirstContentImage,
   inferRelatedResorts,
 };
 

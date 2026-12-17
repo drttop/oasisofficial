@@ -138,882 +138,77 @@
     <script>
       (function() {
         try {
-          var pathname = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
           var params = new URLSearchParams(window.location.search || '');
+          if (params.has('edit') || params.has('action')) return;
           var postId = params.get('post') || params.get('postId') || params.get('p');
-          var slugMatch = pathname.match(/^\/magazine\/([^/?#]+)$/);
-          var lookupKey = postId || (slugMatch ? decodeURIComponent(slugMatch[1]) : '');
-          if (lookupKey) {
-            var postMap = {
-              '0': {
-                slug: 'manila-5-star-hotel-3-nights-free-room-new-member-event',
-                title: '9월 신규회원대상 이벤트!! 마닐라 5성급호텔 프리룸 3박 | 오아시스 에이전시',
-                desc: '오아시스 9월프로모션 마닐라 5성급호텔 프리룸3박 혜택 - 신규고객 풀패키지 쏜다! - 9월 신규회원대상 이벤트!! 마닐라 5성급호텔 프리룸 3박 오아시스 9월 프로모션: 마닐라 5성급 호텔 프리룸 3박 혜택! ✈️ 오아시스 9월 마지막 이벤트! 신규 고객 풀패키지 쏜다! 추석 연휴 및',
-                image: 'https://oasis46.com/images/posts/post_0_thumb.webp'
-              },
-              '2': {
-                slug: 'why-manila-casino-agency-cost-benefits-guide',
-                title: '필리핀 마닐라 카지노 에이전시 왜 필요해? 실제 비용혜택 정리 | 오아시스 에이전시',
-                desc: '핵심 요약: 여행하는 동안 손만 까닥 하셔도 됩니다. 시간과 비용을 40% 이상 절감합니다.',
-                image: 'https://oasis46.com/images/posts/post_2_img_0.webp'
-              },
-              '4': {
-                slug: 'philippines-smoking-ban-eo26-traveler-safety-guide',
-                title: '필리핀 여행주의! 금연법 강력처벌! 대처 가이드 | 오아시스 에이전시',
-                desc: '필리핀 금연법 여행자도 강력처벌! 공공장소 흡연 규정 및 안전 대처 가이드. - 핵심 요약 필리핀은 동남아시아에서 가장 강력한 국가 단위의 금연 정책(행정명령 제26호, EO 26)을 시행하고 있는 국가입니다. 특히 외국인 관광객에 대한 예외가 전혀 없으며, 공공장소 흡연 적발 시 현장',
-                image: 'https://oasis46.com/images/posts/post_4_thumb.webp'
-              },
-              '5': {
-                slug: 'airfare-fuel-surcharge-manila-free-flight-ticket-guide',
-                title: '유류할증료 두달연속 인상! 필리핀 마닐라 무료항공권 혜택 노려야 하는 이유 | 오아시스 에이전시',
-                desc: '국제유가상승으로 인한 유류할증료 인상. 무료항공권이 절실한 때! - 올가을, 겨울 해외여행을 계획하고 계신다면 항공권 예매를 서두르셔야겠습니다. 국제유가 고공행진의 여파로 10월 국제선 항공권 유류할증료가 두 달 연속 인상됩니다. 게다가 연말 11월,12월, 1월까지 전쟁이 계속되고 있',
-                image: 'https://oasis46.com/images/posts/post_5_img_0.webp'
-              },
-              '6': {
-                slug: 'manila-top-4-casino-resorts-okada-cod-solaire-comparison',
-                title: '마닐라 카지노 4대호텔 오카다,COD,솔레어 완벽 비교 가이드 | 오아시스 에이전시',
-                desc: '마닐라 4대 카지노 리조트(솔레어, 오카다, 시오디, 뉴포트) 완벽한 비교 가이드를 준비했습니다',
-                image: 'https://oasis46.com/images/posts/post_post-6_img_0.webp'
-              },
-              '7': {
-                slug: 'philippine-peso-7-year-low-best-time-to-travel-manila',
-                title: '페소환율 7년만의 최저기록 지금이 여행 최적기! | 오아시스 에이전시',
-                desc: '7년만의 페소 환율 최저기록 - 구매력 극대화와 필리핀 여행 최적기 분석. - 핵심 요약 최근 원·페소 환율이 7년 만에 최저점을 돌파하며 필리핀 여행 시장에 전례 없는 경제적 기회가 열렸습니다. 글로벌 인플레이션으로 인해 전 세계적인 여행 경비가 상승하는 추세 속에서, 필리핀 페소화의',
-                image: 'https://oasis46.com/images/posts/post_7_img_0.webp'
-              },
-              '8': {
-                slug: 'philippines-smoking-ban-eo26-traveler-safety-guide',
-                title: '필리핀 여행주의! 금연법 강력처벌! 대처 가이드 | 오아시스 에이전시',
-                desc: '필리핀 금연법 여행자도 강력처벌! 공공장소 흡연 규정 및 안전 대처 가이드. - 핵심 요약 필리핀은 동남아시아에서 가장 강력한 국가 단위의 금연 정책(행정명령 제26호, EO 26)을 시행하고 있는 국가입니다. 특히 외국인 관광객에 대한 예외가 전혀 없으며, 공공장소 흡연 적발 시 현장',
-                image: 'https://oasis46.com/images/posts/post_4_thumb.webp'
-              },
-              '9': {
-                slug: 'clark-hann-casino-resort-new-vip-private-salon-guide',
-                title: '클락 한 카지노 리조트 신규 VIP 프라이빗 살롱 확장 오픈 | 오아시스 에이전시',
-                desc: '클락 최고의 5성급 한 카지노에 최신식 프라이빗 VIP 전용 테이블과 한국인 전용 VIP 라운지가 확장 오픈하였습니다.',
-                image: 'https://oasis46.com/images/posts/post_post-3_img_0.webp'
-              },
-              '10': {
-                slug: 'manila-bgc-fine-dining-rooftop-lounge-best-5',
-                title: '마닐라 BGC 하이엔드 다이닝 & 루프탑 라운지 BEST 5 | 오아시스 에이전시',
-                desc: '필리핀의 맨해튼이라 불리는 BGC 보니파시오의 최상급 스테이크하우스, 미슐랭 파인다이닝, 야경 루프탑 바 가이드.',
-                image: 'https://oasis46.com/images/posts/post-5-img-2.webp'
-              },
-              'post-1793781441673-xnw3': {
-                slug: 'oasis-november-new-member-full-package-promotion',
-                title: '[11월] 신규회원 프로모션!! 풀패키지 혜택 지원!! | 오아시스 에이전시',
-                desc: '오아시스 11월 프로모션 - 오아시스 11월 프로모션: 마닐라 5성급 호텔 프리룸 3박 혜택! ✈️ 오아시스 11월 마지막 이벤트! 신규 고객 풀패키지 쏜다! 이제 곧 크리스마스가 다가 옵니다. 마닐라는 벌써부터 크리스마스 느낌이 물씬 풍깁니다 오아시스에 처음 오시는 분들을 위해 몸만 ',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'oasis-november-new-member-full-package-promotion': {
-                slug: 'oasis-november-new-member-full-package-promotion',
-                title: '[11월] 신규회원 프로모션!! 풀패키지 혜택 지원!! | 오아시스 에이전시',
-                desc: '오아시스 11월 프로모션 - 오아시스 11월 프로모션: 마닐라 5성급 호텔 프리룸 3박 혜택! ✈️ 오아시스 11월 마지막 이벤트! 신규 고객 풀패키지 쏜다! 이제 곧 크리스마스가 다가 옵니다. 마닐라는 벌써부터 크리스마스 느낌이 물씬 풍깁니다 오아시스에 처음 오시는 분들을 위해 몸만 ',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1793781441673-xnw3': {
-                slug: 'oasis-november-new-member-full-package-promotion',
-                title: '[11월] 신규회원 프로모션!! 풀패키지 혜택 지원!! | 오아시스 에이전시',
-                desc: '오아시스 11월 프로모션 - 오아시스 11월 프로모션: 마닐라 5성급 호텔 프리룸 3박 혜택! ✈️ 오아시스 11월 마지막 이벤트! 신규 고객 풀패키지 쏜다! 이제 곧 크리스마스가 다가 옵니다. 마닐라는 벌써부터 크리스마스 느낌이 물씬 풍깁니다 오아시스에 처음 오시는 분들을 위해 몸만 ',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1791459053249-1ehh': {
-                slug: 'manila-oasis-agency-difference-simultaneous-care',
-                title: '마닐라 오아시스 에이전시, 도대체 뭐가 달라? | 오아시스 에이전시',
-                desc: '필리핀 마닐라 오아시스 에이전시가 다른 에이전시들과의 다른 차별점을 낱낱이 분석해보겠습니다',
-                image: 'https://oasis46.com/images/posts/post_post-1791459053249-1ehh_img_0.webp'
-              },
-              'manila-oasis-agency-difference-simultaneous-care': {
-                slug: 'manila-oasis-agency-difference-simultaneous-care',
-                title: '마닐라 오아시스 에이전시, 도대체 뭐가 달라? | 오아시스 에이전시',
-                desc: '필리핀 마닐라 오아시스 에이전시가 다른 에이전시들과의 다른 차별점을 낱낱이 분석해보겠습니다',
-                image: 'https://oasis46.com/images/posts/post_post-1791459053249-1ehh_img_0.webp'
-              },
-              '1791459053249-1ehh': {
-                slug: 'manila-oasis-agency-difference-simultaneous-care',
-                title: '마닐라 오아시스 에이전시, 도대체 뭐가 달라? | 오아시스 에이전시',
-                desc: '필리핀 마닐라 오아시스 에이전시가 다른 에이전시들과의 다른 차별점을 낱낱이 분석해보겠습니다',
-                image: 'https://oasis46.com/images/posts/post_post-1791459053249-1ehh_img_0.webp'
-              },
-              'post-1791304435838-26jw': {
-                slug: 'oasis-returning-vip-suite-2-nights-promotion',
-                title: '오아시스 10~11월 기존 이용회원 스위트룸 2박 프로모션 | 오아시스 에이전시',
-                desc: '✈️ 오아시스 10~11월 기존 이용회원 스위트룸 2박 프로모션 10월~11월 방문 예정이신 오아시스를 이용이력이 있으신 기존 고객님들 중 선착순 3팀에게만 제공되는 스위트룸 제공 혜택을 준비했습니다. 오카다, COD, 솔레어, 뉴포트중 스위트룸 부킹...',
-                image: 'https://oasis46.com/images/posts/post_post-1791304435838-26jw_img_0.webp'
-              },
-              'oasis-returning-vip-suite-2-nights-promotion': {
-                slug: 'oasis-returning-vip-suite-2-nights-promotion',
-                title: '오아시스 10~11월 기존 이용회원 스위트룸 2박 프로모션 | 오아시스 에이전시',
-                desc: '✈️ 오아시스 10~11월 기존 이용회원 스위트룸 2박 프로모션 10월~11월 방문 예정이신 오아시스를 이용이력이 있으신 기존 고객님들 중 선착순 3팀에게만 제공되는 스위트룸 제공 혜택을 준비했습니다. 오카다, COD, 솔레어, 뉴포트중 스위트룸 부킹...',
-                image: 'https://oasis46.com/images/posts/post_post-1791304435838-26jw_img_0.webp'
-              },
-              '1791304435838-26jw': {
-                slug: 'oasis-returning-vip-suite-2-nights-promotion',
-                title: '오아시스 10~11월 기존 이용회원 스위트룸 2박 프로모션 | 오아시스 에이전시',
-                desc: '✈️ 오아시스 10~11월 기존 이용회원 스위트룸 2박 프로모션 10월~11월 방문 예정이신 오아시스를 이용이력이 있으신 기존 고객님들 중 선착순 3팀에게만 제공되는 스위트룸 제공 혜택을 준비했습니다. 오카다, COD, 솔레어, 뉴포트중 스위트룸 부킹...',
-                image: 'https://oasis46.com/images/posts/post_post-1791304435838-26jw_img_0.webp'
-              },
-              'post-1796386894539-dow5': {
-                slug: 'city-of-dreams-manila-modern-table-082-restaurant-guide',
-                title: '마닐라 시티오브드림 COD 2층 식당 추천 : 모던테이블 082 | 오아시스 에이전시',
-                desc: '필리핀 마닐라 여행 또는 리조트 호캉스 중 심야 시간대 외식은 치안, 이동 동선, 음식의 위생과 입맛 적합성이라는 세 가지 변수를 동시에 고려해야 합니다. 시티오브드림즈 마닐라(City of Dreams Manila) 2층에 자리한 한식 퓨전 스포츠바 모던테이블 082',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'city-of-dreams-manila-modern-table-082-restaurant-guide': {
-                slug: 'city-of-dreams-manila-modern-table-082-restaurant-guide',
-                title: '마닐라 시티오브드림 COD 2층 식당 추천 : 모던테이블 082 | 오아시스 에이전시',
-                desc: '필리핀 마닐라 여행 또는 리조트 호캉스 중 심야 시간대 외식은 치안, 이동 동선, 음식의 위생과 입맛 적합성이라는 세 가지 변수를 동시에 고려해야 합니다. 시티오브드림즈 마닐라(City of Dreams Manila) 2층에 자리한 한식 퓨전 스포츠바 모던테이블 082',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1796386894539-dow5': {
-                slug: 'city-of-dreams-manila-modern-table-082-restaurant-guide',
-                title: '마닐라 시티오브드림 COD 2층 식당 추천 : 모던테이블 082 | 오아시스 에이전시',
-                desc: '필리핀 마닐라 여행 또는 리조트 호캉스 중 심야 시간대 외식은 치안, 이동 동선, 음식의 위생과 입맛 적합성이라는 세 가지 변수를 동시에 고려해야 합니다. 시티오브드림즈 마닐라(City of Dreams Manila) 2층에 자리한 한식 퓨전 스포츠바 모던테이블 082',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1796015387444-uxh8': {
-                slug: 'manila-casino-agency-complete-guide-resort-airport-rates',
-                title: '마닐라 에이전시 완벽 가이드: 패키지와의 차이부터 리조트·공항·요금·차이 | 오아시스 에이전시',
-                desc: '마닐라 리조트 자유여행을 준비하다 보면 \'마닐라 에이전시\'라는 용어를 자주 접하게 됩니다. 하지만 일반 여행사의 패키지 상품과 구체적으로 무엇이 다른지, 공항 이동과 객실 요금 체계는 어떻게 작동하는지',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'manila-casino-agency-complete-guide-resort-airport-rates': {
-                slug: 'manila-casino-agency-complete-guide-resort-airport-rates',
-                title: '마닐라 에이전시 완벽 가이드: 패키지와의 차이부터 리조트·공항·요금·차이 | 오아시스 에이전시',
-                desc: '마닐라 리조트 자유여행을 준비하다 보면 \'마닐라 에이전시\'라는 용어를 자주 접하게 됩니다. 하지만 일반 여행사의 패키지 상품과 구체적으로 무엇이 다른지, 공항 이동과 객실 요금 체계는 어떻게 작동하는지',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1796015387444-uxh8': {
-                slug: 'manila-casino-agency-complete-guide-resort-airport-rates',
-                title: '마닐라 에이전시 완벽 가이드: 패키지와의 차이부터 리조트·공항·요금·차이 | 오아시스 에이전시',
-                desc: '마닐라 리조트 자유여행을 준비하다 보면 \'마닐라 에이전시\'라는 용어를 자주 접하게 됩니다. 하지만 일반 여행사의 패키지 상품과 구체적으로 무엇이 다른지, 공항 이동과 객실 요금 체계는 어떻게 작동하는지',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1795602554815-ildv': {
-                slug: 'city-of-dreams-manila-jing-ting-chinese-restaurant-menu',
-                title: '마닐라 COD 호텔 맛집 정통 중식당 ‘징팅(Jing Ting)’ : 메뉴&가격 | 오아시스 에이전시',
-                desc: '티오브드림즈 리조트 2층에 자리한 징팅(Jing Ting, 京亭)은 북경 스타일의 정통 중식을 기반으로 시각적 라이브 요소와 체계적인 가격 정책을 결합한 대표적인 마닐라 중식당 추천 공간',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'city-of-dreams-manila-jing-ting-chinese-restaurant-menu': {
-                slug: 'city-of-dreams-manila-jing-ting-chinese-restaurant-menu',
-                title: '마닐라 COD 호텔 맛집 정통 중식당 ‘징팅(Jing Ting)’ : 메뉴&가격 | 오아시스 에이전시',
-                desc: '티오브드림즈 리조트 2층에 자리한 징팅(Jing Ting, 京亭)은 북경 스타일의 정통 중식을 기반으로 시각적 라이브 요소와 체계적인 가격 정책을 결합한 대표적인 마닐라 중식당 추천 공간',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1795602554815-ildv': {
-                slug: 'city-of-dreams-manila-jing-ting-chinese-restaurant-menu',
-                title: '마닐라 COD 호텔 맛집 정통 중식당 ‘징팅(Jing Ting)’ : 메뉴&가격 | 오아시스 에이전시',
-                desc: '티오브드림즈 리조트 2층에 자리한 징팅(Jing Ting, 京亭)은 북경 스타일의 정통 중식을 기반으로 시각적 라이브 요소와 체계적인 가격 정책을 결합한 대표적인 마닐라 중식당 추천 공간',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1794577174100-u2sq': {
-                slug: 'newport-world-marriott-afc-mma-vip-ticket-promotion',
-                title: '마닐라 뉴포트월드 메리어트 : AFC MMA경기 프로모션 | 오아시스 에이전시',
-                desc: '오아시스 에이전시에서 특별히 제공되는 대한민국의 전통있는 MMA단체 AFC의 마닐라 경기의 티켓을 제공하는 프로모션이 진행됩니다.',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'newport-world-marriott-afc-mma-vip-ticket-promotion': {
-                slug: 'newport-world-marriott-afc-mma-vip-ticket-promotion',
-                title: '마닐라 뉴포트월드 메리어트 : AFC MMA경기 프로모션 | 오아시스 에이전시',
-                desc: '오아시스 에이전시에서 특별히 제공되는 대한민국의 전통있는 MMA단체 AFC의 마닐라 경기의 티켓을 제공하는 프로모션이 진행됩니다.',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1794577174100-u2sq': {
-                slug: 'newport-world-marriott-afc-mma-vip-ticket-promotion',
-                title: '마닐라 뉴포트월드 메리어트 : AFC MMA경기 프로모션 | 오아시스 에이전시',
-                desc: '오아시스 에이전시에서 특별히 제공되는 대한민국의 전통있는 MMA단체 AFC의 마닐라 경기의 티켓을 제공하는 프로모션이 진행됩니다.',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1794374424644-jjid': {
-                slug: 'okada-manila-disney-party-with-magic-holiday-guide',
-                title: '연말 마닐라 투어의 정점: 오카다 마닐라가 선보이는 \'Party With Magic\' | 오아시스 에이전시',
-                desc: '오카다 마닐라(Okada Manila)가 올 연말, 글로벌 엔터테인먼트의 거장 디즈니(Disney)와의 전례 없는 협업을 통해 완전히 새로운 차원의 홀리데이 인프라를 구축합니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'okada-manila-disney-party-with-magic-holiday-guide': {
-                slug: 'okada-manila-disney-party-with-magic-holiday-guide',
-                title: '연말 마닐라 투어의 정점: 오카다 마닐라가 선보이는 \'Party With Magic\' | 오아시스 에이전시',
-                desc: '오카다 마닐라(Okada Manila)가 올 연말, 글로벌 엔터테인먼트의 거장 디즈니(Disney)와의 전례 없는 협업을 통해 완전히 새로운 차원의 홀리데이 인프라를 구축합니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1794374424644-jjid': {
-                slug: 'okada-manila-disney-party-with-magic-holiday-guide',
-                title: '연말 마닐라 투어의 정점: 오카다 마닐라가 선보이는 \'Party With Magic\' | 오아시스 에이전시',
-                desc: '오카다 마닐라(Okada Manila)가 올 연말, 글로벌 엔터테인먼트의 거장 디즈니(Disney)와의 전례 없는 협업을 통해 완전히 새로운 차원의 홀리데이 인프라를 구축합니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1794281096096-nz0k': {
-                slug: 'sheraton-manila-bay-malate-luxury-basecamp-guide',
-                title: '마닐라 말라떼 유흥의 중심에서 5성급의 품격을 누리다: 쉐라톤 마닐라 베이 호텔 | 오아시스 에이전시',
-                desc: 'jtv,ktv,로컬맛집이 밀집한 말라떼 한복판에 자리 잡은 5성급 호텔 쉐라톤 마닐라베이를 통한 최적의 베이스캠프 전략',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'sheraton-manila-bay-malate-luxury-basecamp-guide': {
-                slug: 'sheraton-manila-bay-malate-luxury-basecamp-guide',
-                title: '마닐라 말라떼 유흥의 중심에서 5성급의 품격을 누리다: 쉐라톤 마닐라 베이 호텔 | 오아시스 에이전시',
-                desc: 'jtv,ktv,로컬맛집이 밀집한 말라떼 한복판에 자리 잡은 5성급 호텔 쉐라톤 마닐라베이를 통한 최적의 베이스캠프 전략',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1794281096096-nz0k': {
-                slug: 'sheraton-manila-bay-malate-luxury-basecamp-guide',
-                title: '마닐라 말라떼 유흥의 중심에서 5성급의 품격을 누리다: 쉐라톤 마닐라 베이 호텔 | 오아시스 에이전시',
-                desc: 'jtv,ktv,로컬맛집이 밀집한 말라떼 한복판에 자리 잡은 5성급 호텔 쉐라톤 마닐라베이를 통한 최적의 베이스캠프 전략',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1794213574900-e9kb': {
-                slug: 'city-of-dreams-manila-hidemasa-fine-japanese-dining',
-                title: '마닐라 COD(시티오브드림) 카지노호텔에서 즐기는 하이엔드 일식: 히데마사 | 오아시스 에이전시',
-                desc: 'COD 내부에 위치한 \'히데마사(HIDEMASA by Hide Yamamoto)\'는 하이엔드 고객의 니즈를 완벽하게 충족시키는 정통 일식 다이닝입니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'city-of-dreams-manila-hidemasa-fine-japanese-dining': {
-                slug: 'city-of-dreams-manila-hidemasa-fine-japanese-dining',
-                title: '마닐라 COD(시티오브드림) 카지노호텔에서 즐기는 하이엔드 일식: 히데마사 | 오아시스 에이전시',
-                desc: 'COD 내부에 위치한 \'히데마사(HIDEMASA by Hide Yamamoto)\'는 하이엔드 고객의 니즈를 완벽하게 충족시키는 정통 일식 다이닝입니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1794213574900-e9kb': {
-                slug: 'city-of-dreams-manila-hidemasa-fine-japanese-dining',
-                title: '마닐라 COD(시티오브드림) 카지노호텔에서 즐기는 하이엔드 일식: 히데마사 | 오아시스 에이전시',
-                desc: 'COD 내부에 위치한 \'히데마사(HIDEMASA by Hide Yamamoto)\'는 하이엔드 고객의 니즈를 완벽하게 충족시키는 정통 일식 다이닝입니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1794146607456-xru5': {
-                slug: 'manila-okada-cod-christmas-big-tree-photo-spot',
-                title: '11월부터 시작되는 마닐라 카지노호텔 (오카다,COD)의 크리스마스 빅트리 포토존 | 오아시스 에이전시',
-                desc: '마닐라의 크리스마스를 즐기는 스마트한 방법. 오카다, COD카지노 호텔의 크리스마스 빅트리 포토존 소개',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'manila-okada-cod-christmas-big-tree-photo-spot': {
-                slug: 'manila-okada-cod-christmas-big-tree-photo-spot',
-                title: '11월부터 시작되는 마닐라 카지노호텔 (오카다,COD)의 크리스마스 빅트리 포토존 | 오아시스 에이전시',
-                desc: '마닐라의 크리스마스를 즐기는 스마트한 방법. 오카다, COD카지노 호텔의 크리스마스 빅트리 포토존 소개',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1794146607456-xru5': {
-                slug: 'manila-okada-cod-christmas-big-tree-photo-spot',
-                title: '11월부터 시작되는 마닐라 카지노호텔 (오카다,COD)의 크리스마스 빅트리 포토존 | 오아시스 에이전시',
-                desc: '마닐라의 크리스마스를 즐기는 스마트한 방법. 오카다, COD카지노 호텔의 크리스마스 빅트리 포토존 소개',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1794038347932-exa3': {
-                slug: 'manila-tomas-morato-holiday-food-bazaar-night-market',
-                title: '마닐라 심야 야시장: 토마스 모라토 \'홀리데이 푸드 바자 | 오아시스 에이전시',
-                desc: '연말 홀리데이 시즌, 마닐라 최대의 미식 상권으로 불리는 토마스 모라토 애비뉴 일대에서 한시적으로 운영되는 \'홀리데이 푸드 야시장(Holiday Food Bazaar)\'',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'manila-tomas-morato-holiday-food-bazaar-night-market': {
-                slug: 'manila-tomas-morato-holiday-food-bazaar-night-market',
-                title: '마닐라 심야 야시장: 토마스 모라토 \'홀리데이 푸드 바자 | 오아시스 에이전시',
-                desc: '연말 홀리데이 시즌, 마닐라 최대의 미식 상권으로 불리는 토마스 모라토 애비뉴 일대에서 한시적으로 운영되는 \'홀리데이 푸드 야시장(Holiday Food Bazaar)\'',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1794038347932-exa3': {
-                slug: 'manila-tomas-morato-holiday-food-bazaar-night-market',
-                title: '마닐라 심야 야시장: 토마스 모라토 \'홀리데이 푸드 바자 | 오아시스 에이전시',
-                desc: '연말 홀리데이 시즌, 마닐라 최대의 미식 상권으로 불리는 토마스 모라토 애비뉴 일대에서 한시적으로 운영되는 \'홀리데이 푸드 야시장(Holiday Food Bazaar)\'',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1793983626187-dko5': {
-                slug: 'manila-luo-city-spa-12-hour-all-inclusive-guide',
-                title: '12시간의 올인클루시브 럭셔리: 마닐라 \'루오 시티 스파\' | 오아시스 에이전시',
-                desc: '3,500페소의 올인클루시브 패키지로 12시간 동안 체류하며 온수풀과 사우나, 무제한 씨푸드 뷔페와 주류, 그리고 다이슨과 샤넬 등 프리미엄 어메니티를 제한 없이 누릴 수 있는 이곳',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'manila-luo-city-spa-12-hour-all-inclusive-guide': {
-                slug: 'manila-luo-city-spa-12-hour-all-inclusive-guide',
-                title: '12시간의 올인클루시브 럭셔리: 마닐라 \'루오 시티 스파\' | 오아시스 에이전시',
-                desc: '3,500페소의 올인클루시브 패키지로 12시간 동안 체류하며 온수풀과 사우나, 무제한 씨푸드 뷔페와 주류, 그리고 다이슨과 샤넬 등 프리미엄 어메니티를 제한 없이 누릴 수 있는 이곳',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1793983626187-dko5': {
-                slug: 'manila-luo-city-spa-12-hour-all-inclusive-guide',
-                title: '12시간의 올인클루시브 럭셔리: 마닐라 \'루오 시티 스파\' | 오아시스 에이전시',
-                desc: '3,500페소의 올인클루시브 패키지로 12시간 동안 체류하며 온수풀과 사우나, 무제한 씨푸드 뷔페와 주류, 그리고 다이슨과 샤넬 등 프리미엄 어메니티를 제한 없이 누릴 수 있는 이곳',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1793951843404-v8bn': {
-                slug: 'twice-nayeon-manila-fanmeeting-vip-invitation-promotion',
-                title: '[프로모션] 트와이스 나연 팬미팅 VIP 초대권 | 오아시스 에이전시',
-                desc: '트와이스 나연이 마닐라에 방문합니다. 오아시스 에이전시에서 특별히 VIP들만을 위한 VIP팬미팅의 티켓을 확보 하여 오아시스 고객님들께 프로모션으로 제공해드리려 합니다 ​ 📌 행사 핵심 상세 정보 행사 일시: 2026년 11월 14일 행사 장소: B...',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'twice-nayeon-manila-fanmeeting-vip-invitation-promotion': {
-                slug: 'twice-nayeon-manila-fanmeeting-vip-invitation-promotion',
-                title: '[프로모션] 트와이스 나연 팬미팅 VIP 초대권 | 오아시스 에이전시',
-                desc: '트와이스 나연이 마닐라에 방문합니다. 오아시스 에이전시에서 특별히 VIP들만을 위한 VIP팬미팅의 티켓을 확보 하여 오아시스 고객님들께 프로모션으로 제공해드리려 합니다 ​ 📌 행사 핵심 상세 정보 행사 일시: 2026년 11월 14일 행사 장소: B...',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1793951843404-v8bn': {
-                slug: 'twice-nayeon-manila-fanmeeting-vip-invitation-promotion',
-                title: '[프로모션] 트와이스 나연 팬미팅 VIP 초대권 | 오아시스 에이전시',
-                desc: '트와이스 나연이 마닐라에 방문합니다. 오아시스 에이전시에서 특별히 VIP들만을 위한 VIP팬미팅의 티켓을 확보 하여 오아시스 고객님들께 프로모션으로 제공해드리려 합니다 ​ 📌 행사 핵심 상세 정보 행사 일시: 2026년 11월 14일 행사 장소: B...',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1793896300160-yvjs': {
-                slug: 'cebu-nustar-resort-casino-luxury-gaming-guide',
-                title: '세부 누스타 카지노 리조트: 휴양과 하이엔드 게이밍의 결합 | 오아시스 에이전시',
-                desc: '필리핀 세부의 누스타 리조트앤 카지노 복합 리조트는 마카오나 싱가포르에 필적하는 하이엔드 복합리조트 시대로 진입했습니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'cebu-nustar-resort-casino-luxury-gaming-guide': {
-                slug: 'cebu-nustar-resort-casino-luxury-gaming-guide',
-                title: '세부 누스타 카지노 리조트: 휴양과 하이엔드 게이밍의 결합 | 오아시스 에이전시',
-                desc: '필리핀 세부의 누스타 리조트앤 카지노 복합 리조트는 마카오나 싱가포르에 필적하는 하이엔드 복합리조트 시대로 진입했습니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1793896300160-yvjs': {
-                slug: 'cebu-nustar-resort-casino-luxury-gaming-guide',
-                title: '세부 누스타 카지노 리조트: 휴양과 하이엔드 게이밍의 결합 | 오아시스 에이전시',
-                desc: '필리핀 세부의 누스타 리조트앤 카지노 복합 리조트는 마카오나 싱가포르에 필적하는 하이엔드 복합리조트 시대로 진입했습니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1793021330753-7q6t': {
-                slug: 'city-of-dreams-manila-wolfgang-steakhouse-guide',
-                title: '뉴욕 정통 스테이크하우스의 품격을 마닐라에서: 울프강 스테이크하우스 | 오아시스 에이전시',
-                desc: '핵심 요약 마닐라 엔터테인먼트 시티의 핵심 랜드마크인 시티오브드림(City of Dreams Manila) 은 하이엔드 럭셔리 호텔과 카지노가 밀집한 VVIP들의 주요 거점입니다. 이 화려한 복합 리조트 내에서도 최고의 미식 공간...',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'city-of-dreams-manila-wolfgang-steakhouse-guide': {
-                slug: 'city-of-dreams-manila-wolfgang-steakhouse-guide',
-                title: '뉴욕 정통 스테이크하우스의 품격을 마닐라에서: 울프강 스테이크하우스 | 오아시스 에이전시',
-                desc: '핵심 요약 마닐라 엔터테인먼트 시티의 핵심 랜드마크인 시티오브드림(City of Dreams Manila) 은 하이엔드 럭셔리 호텔과 카지노가 밀집한 VVIP들의 주요 거점입니다. 이 화려한 복합 리조트 내에서도 최고의 미식 공간...',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1793021330753-7q6t': {
-                slug: 'city-of-dreams-manila-wolfgang-steakhouse-guide',
-                title: '뉴욕 정통 스테이크하우스의 품격을 마닐라에서: 울프강 스테이크하우스 | 오아시스 에이전시',
-                desc: '핵심 요약 마닐라 엔터테인먼트 시티의 핵심 랜드마크인 시티오브드림(City of Dreams Manila) 은 하이엔드 럭셔리 호텔과 카지노가 밀집한 VVIP들의 주요 거점입니다. 이 화려한 복합 리조트 내에서도 최고의 미식 공간...',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1792941745342-g3ee': {
-                slug: 'manila-opus-mall-nyx-vikings-luxury-buffet-guide',
-                title: '바이킹스 그룹의 럭셔리 마스터피스: 마닐라 오푸스몰 \'NYX\' 하이엔드 뷔페 | 오아시스 에이전시',
-                desc: '핵심 요약 필리핀의 외식 산업, 특히 뷔페(Buffet) 다이닝은 대중적인 인기를 바탕으로 거대한 시장을 형성하고 있습니다. 이러한 치열한 미식 경쟁 속에서, 필리핀 최고의 뷔페 브랜드로 꼽히는 바이킹스 그룹(Vikings Gro...',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'manila-opus-mall-nyx-vikings-luxury-buffet-guide': {
-                slug: 'manila-opus-mall-nyx-vikings-luxury-buffet-guide',
-                title: '바이킹스 그룹의 럭셔리 마스터피스: 마닐라 오푸스몰 \'NYX\' 하이엔드 뷔페 | 오아시스 에이전시',
-                desc: '핵심 요약 필리핀의 외식 산업, 특히 뷔페(Buffet) 다이닝은 대중적인 인기를 바탕으로 거대한 시장을 형성하고 있습니다. 이러한 치열한 미식 경쟁 속에서, 필리핀 최고의 뷔페 브랜드로 꼽히는 바이킹스 그룹(Vikings Gro...',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1792941745342-g3ee': {
-                slug: 'manila-opus-mall-nyx-vikings-luxury-buffet-guide',
-                title: '바이킹스 그룹의 럭셔리 마스터피스: 마닐라 오푸스몰 \'NYX\' 하이엔드 뷔페 | 오아시스 에이전시',
-                desc: '핵심 요약 필리핀의 외식 산업, 특히 뷔페(Buffet) 다이닝은 대중적인 인기를 바탕으로 거대한 시장을 형성하고 있습니다. 이러한 치열한 미식 경쟁 속에서, 필리핀 최고의 뷔페 브랜드로 꼽히는 바이킹스 그룹(Vikings Gro...',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1792860160804-6o4j': {
-                slug: 'newport-world-hotel-okura-manila-tokyo-luxury-guide',
-                title: '마닐라 공항에서 걸어서 도쿄감성 그대로: 뉴포트월드 \'오쿠라호텔\' | 오아시스 에이전시',
-                desc: '\'호텔 오쿠라 마닐라(Hotel Okura Manila)\'는 독보적인 고요함과 정갈함을 무기로 차별화된 5성급 호스피탈리티를 선보입니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'newport-world-hotel-okura-manila-tokyo-luxury-guide': {
-                slug: 'newport-world-hotel-okura-manila-tokyo-luxury-guide',
-                title: '마닐라 공항에서 걸어서 도쿄감성 그대로: 뉴포트월드 \'오쿠라호텔\' | 오아시스 에이전시',
-                desc: '\'호텔 오쿠라 마닐라(Hotel Okura Manila)\'는 독보적인 고요함과 정갈함을 무기로 차별화된 5성급 호스피탈리티를 선보입니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1792860160804-6o4j': {
-                slug: 'newport-world-hotel-okura-manila-tokyo-luxury-guide',
-                title: '마닐라 공항에서 걸어서 도쿄감성 그대로: 뉴포트월드 \'오쿠라호텔\' | 오아시스 에이전시',
-                desc: '\'호텔 오쿠라 마닐라(Hotel Okura Manila)\'는 독보적인 고요함과 정갈함을 무기로 차별화된 5성급 호스피탈리티를 선보입니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1792745166054-9hbz': {
-                slug: 'manila-malate-izakaya-chamchi-late-night-dining',
-                title: '마닐라 말라떼의 심야를 밝히는 하이엔드 미식 공간: \'이자카야 참치\' | 오아시스 에이전시',
-                desc: '마닐라 말라떼 훌리오 낙필거리에 위치한 \'이자카야 참치\'는 구글 평점 4.2점이라는 객관적 지표가 증명하듯, 압도적인 선도의 사시미 라인업과 세련된 공간 디자인, 그리고 새벽 5시까지 이어지는 심야 영업 시스템은 마닐라를 찾는 하이롤러와 비즈니스 출장객들에게 적합합니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'manila-malate-izakaya-chamchi-late-night-dining': {
-                slug: 'manila-malate-izakaya-chamchi-late-night-dining',
-                title: '마닐라 말라떼의 심야를 밝히는 하이엔드 미식 공간: \'이자카야 참치\' | 오아시스 에이전시',
-                desc: '마닐라 말라떼 훌리오 낙필거리에 위치한 \'이자카야 참치\'는 구글 평점 4.2점이라는 객관적 지표가 증명하듯, 압도적인 선도의 사시미 라인업과 세련된 공간 디자인, 그리고 새벽 5시까지 이어지는 심야 영업 시스템은 마닐라를 찾는 하이롤러와 비즈니스 출장객들에게 적합합니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1792745166054-9hbz': {
-                slug: 'manila-malate-izakaya-chamchi-late-night-dining',
-                title: '마닐라 말라떼의 심야를 밝히는 하이엔드 미식 공간: \'이자카야 참치\' | 오아시스 에이전시',
-                desc: '마닐라 말라떼 훌리오 낙필거리에 위치한 \'이자카야 참치\'는 구글 평점 4.2점이라는 객관적 지표가 증명하듯, 압도적인 선도의 사시미 라인업과 세련된 공간 디자인, 그리고 새벽 5시까지 이어지는 심야 영업 시스템은 마닐라를 찾는 하이롤러와 비즈니스 출장객들에게 적합합니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1792599942701-dx6y': {
-                slug: 'newport-world-marriott-manila-airport-5min-guide',
-                title: '공항에서 걸어서 5분에 만나는 5성급 카지노호텔: 뉴포트월드 메리어트 마닐라 | 오아시스 에이전시',
-                desc: '마닐라 공항 3터미널과 브릿지 되어 걸어서 5분만에 갈수 있는 뉴포트월드 메리어트 마닐라 카지노 호텔을 소개합니다.',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'newport-world-marriott-manila-airport-5min-guide': {
-                slug: 'newport-world-marriott-manila-airport-5min-guide',
-                title: '공항에서 걸어서 5분에 만나는 5성급 카지노호텔: 뉴포트월드 메리어트 마닐라 | 오아시스 에이전시',
-                desc: '마닐라 공항 3터미널과 브릿지 되어 걸어서 5분만에 갈수 있는 뉴포트월드 메리어트 마닐라 카지노 호텔을 소개합니다.',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1792599942701-dx6y': {
-                slug: 'newport-world-marriott-manila-airport-5min-guide',
-                title: '공항에서 걸어서 5분에 만나는 5성급 카지노호텔: 뉴포트월드 메리어트 마닐라 | 오아시스 에이전시',
-                desc: '마닐라 공항 3터미널과 브릿지 되어 걸어서 5분만에 갈수 있는 뉴포트월드 메리어트 마닐라 카지노 호텔을 소개합니다.',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1792565263243-iz6g': {
-                slug: 'solaire-resort-manila-room-types-bay-sky-tower-guide',
-                title: '마닐라 솔레어 카지노 호텔: 공식 룸타입 스펙 및 인프라 비교 | 오아시스 에이전시',
-                desc: '마닐라의 대표 카지노호텔 엔터테인먼트 시티의 솔레어 카지노 리조트의 베이타워와 스카이타워의 비교, 룸타임별 선택지 제공',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'solaire-resort-manila-room-types-bay-sky-tower-guide': {
-                slug: 'solaire-resort-manila-room-types-bay-sky-tower-guide',
-                title: '마닐라 솔레어 카지노 호텔: 공식 룸타입 스펙 및 인프라 비교 | 오아시스 에이전시',
-                desc: '마닐라의 대표 카지노호텔 엔터테인먼트 시티의 솔레어 카지노 리조트의 베이타워와 스카이타워의 비교, 룸타임별 선택지 제공',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1792565263243-iz6g': {
-                slug: 'solaire-resort-manila-room-types-bay-sky-tower-guide',
-                title: '마닐라 솔레어 카지노 호텔: 공식 룸타입 스펙 및 인프라 비교 | 오아시스 에이전시',
-                desc: '마닐라의 대표 카지노호텔 엔터테인먼트 시티의 솔레어 카지노 리조트의 베이타워와 스카이타워의 비교, 룸타임별 선택지 제공',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1792502171467-pcsd': {
-                slug: 'manila-jtv-vs-ktv-comparison-pricing-guide',
-                title: '필리핀 마닐라 JTV vs KTV 비교와 요금 체계 완벽분석 | 오아시스 에이전시',
-                desc: '필리핀 마닐라의 JTV와 KTV의 명칭의 유래와 두 시스템의 비교분석, 요금 체계까지 완벽분석 하였습니다.',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'manila-jtv-vs-ktv-comparison-pricing-guide': {
-                slug: 'manila-jtv-vs-ktv-comparison-pricing-guide',
-                title: '필리핀 마닐라 JTV vs KTV 비교와 요금 체계 완벽분석 | 오아시스 에이전시',
-                desc: '필리핀 마닐라의 JTV와 KTV의 명칭의 유래와 두 시스템의 비교분석, 요금 체계까지 완벽분석 하였습니다.',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1792502171467-pcsd': {
-                slug: 'manila-jtv-vs-ktv-comparison-pricing-guide',
-                title: '필리핀 마닐라 JTV vs KTV 비교와 요금 체계 완벽분석 | 오아시스 에이전시',
-                desc: '필리핀 마닐라의 JTV와 KTV의 명칭의 유래와 두 시스템의 비교분석, 요금 체계까지 완벽분석 하였습니다.',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1792415537792-hvuh': {
-                slug: 'okada-manila-deluxe-room-vs-junior-suite-comparison',
-                title: '마닐라 오카다 카지노호텔: 디럭스룸 VS 주니어 스위트 완벽비교! | 오아시스 에이전시',
-                desc: '오카다 마닐라의 디럭스룸과 주니어 스위트룸을 비교해보았습니다. 상황과 인원에 따른 선택방법을 제안 합니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'okada-manila-deluxe-room-vs-junior-suite-comparison': {
-                slug: 'okada-manila-deluxe-room-vs-junior-suite-comparison',
-                title: '마닐라 오카다 카지노호텔: 디럭스룸 VS 주니어 스위트 완벽비교! | 오아시스 에이전시',
-                desc: '오카다 마닐라의 디럭스룸과 주니어 스위트룸을 비교해보았습니다. 상황과 인원에 따른 선택방법을 제안 합니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1792415537792-hvuh': {
-                slug: 'okada-manila-deluxe-room-vs-junior-suite-comparison',
-                title: '마닐라 오카다 카지노호텔: 디럭스룸 VS 주니어 스위트 완벽비교! | 오아시스 에이전시',
-                desc: '오카다 마닐라의 디럭스룸과 주니어 스위트룸을 비교해보았습니다. 상황과 인원에 따른 선택방법을 제안 합니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1792326874401-qot0': {
-                slug: 'westside-city-resort-manila-2026-opening-preview',
-                title: '2026년 오픈 최고급 마닐라 카지노 호텔 : 웨스트사이드 시티 리조트 | 오아시스 에이전시',
-                desc: '필리핀 마닐라에 새롭게 오픈할 최고급 카지노호텔 웨스타사이드 시티리조트에 대한 정보를 파헤쳐 보겠습니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'westside-city-resort-manila-2026-opening-preview': {
-                slug: 'westside-city-resort-manila-2026-opening-preview',
-                title: '2026년 오픈 최고급 마닐라 카지노 호텔 : 웨스트사이드 시티 리조트 | 오아시스 에이전시',
-                desc: '필리핀 마닐라에 새롭게 오픈할 최고급 카지노호텔 웨스타사이드 시티리조트에 대한 정보를 파헤쳐 보겠습니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              '1792326874401-qot0': {
-                slug: 'westside-city-resort-manila-2026-opening-preview',
-                title: '2026년 오픈 최고급 마닐라 카지노 호텔 : 웨스트사이드 시티 리조트 | 오아시스 에이전시',
-                desc: '필리핀 마닐라에 새롭게 오픈할 최고급 카지노호텔 웨스타사이드 시티리조트에 대한 정보를 파헤쳐 보겠습니다',
-                image: 'https://oasis46.com/logo.jpg'
-              },
-              'post-1792062906926-eswy': {
-                slug: 'hilton-manila-newport-world-oktoberfest-vip-ticket',
-                title: '10월 28일~31일 힐튼 마닐라 (옥토버페스트 티켓 제공) | 오아시스 에이전시',
-                desc: '힐튼 마닐라 옥토버페스트 티켓 제공 프로모션 - 마닐라 공항 3터미널과 연결되어 있는 뉴포트월드 힐튼 마닐라에서 10월 28일~31일 4일간 옥토버페스트 행사가 진행됩니다. 저녁 6시부터 진행되는 디너행사로 무제한 맥주와 무제한 음식이 제공되는 행사 입니다 오아시스 에이전시에서는 고객님',
-                image: 'https://oasis46.com/images/posts/post_post-1792062906926-eswy_thumb.webp'
-              },
-              'hilton-manila-newport-world-oktoberfest-vip-ticket': {
-                slug: 'hilton-manila-newport-world-oktoberfest-vip-ticket',
-                title: '10월 28일~31일 힐튼 마닐라 (옥토버페스트 티켓 제공) | 오아시스 에이전시',
-                desc: '힐튼 마닐라 옥토버페스트 티켓 제공 프로모션 - 마닐라 공항 3터미널과 연결되어 있는 뉴포트월드 힐튼 마닐라에서 10월 28일~31일 4일간 옥토버페스트 행사가 진행됩니다. 저녁 6시부터 진행되는 디너행사로 무제한 맥주와 무제한 음식이 제공되는 행사 입니다 오아시스 에이전시에서는 고객님',
-                image: 'https://oasis46.com/images/posts/post_post-1792062906926-eswy_thumb.webp'
-              },
-              '1792062906926-eswy': {
-                slug: 'hilton-manila-newport-world-oktoberfest-vip-ticket',
-                title: '10월 28일~31일 힐튼 마닐라 (옥토버페스트 티켓 제공) | 오아시스 에이전시',
-                desc: '힐튼 마닐라 옥토버페스트 티켓 제공 프로모션 - 마닐라 공항 3터미널과 연결되어 있는 뉴포트월드 힐튼 마닐라에서 10월 28일~31일 4일간 옥토버페스트 행사가 진행됩니다. 저녁 6시부터 진행되는 디너행사로 무제한 맥주와 무제한 음식이 제공되는 행사 입니다 오아시스 에이전시에서는 고객님',
-                image: 'https://oasis46.com/images/posts/post_post-1792062906926-eswy_thumb.webp'
-              },
-              'post-1792055623077-mpue': {
-                slug: 'okada-manila-world-top-10-integrated-resort-guide',
-                title: '마닐라 카지노호텔의 수준을 넘어선 세계10대 규모의 리조트: \'오카다 마닐라\' | 오아시스 에이전시',
-                desc: '세계 10대 규모의 카지노부터 시작하여 A-Z까지 모든것이 가능한 복합리조트 오카다 마닐라 총정리',
-                image: 'https://oasis46.com/images/posts/post_post-1792055623077-mpue_img_0.webp'
-              },
-              'okada-manila-world-top-10-integrated-resort-guide': {
-                slug: 'okada-manila-world-top-10-integrated-resort-guide',
-                title: '마닐라 카지노호텔의 수준을 넘어선 세계10대 규모의 리조트: \'오카다 마닐라\' | 오아시스 에이전시',
-                desc: '세계 10대 규모의 카지노부터 시작하여 A-Z까지 모든것이 가능한 복합리조트 오카다 마닐라 총정리',
-                image: 'https://oasis46.com/images/posts/post_post-1792055623077-mpue_img_0.webp'
-              },
-              '1792055623077-mpue': {
-                slug: 'okada-manila-world-top-10-integrated-resort-guide',
-                title: '마닐라 카지노호텔의 수준을 넘어선 세계10대 규모의 리조트: \'오카다 마닐라\' | 오아시스 에이전시',
-                desc: '세계 10대 규모의 카지노부터 시작하여 A-Z까지 모든것이 가능한 복합리조트 오카다 마닐라 총정리',
-                image: 'https://oasis46.com/images/posts/post_post-1792055623077-mpue_img_0.webp'
-              },
-              'post-1792054466218-xq7c': {
-                slug: 'manila-orienta-spa-sm-kenko-luxury-wellness-guide',
-                title: '마닐라 럭셔리 마사지의 표본: 오리엔타 스파 - SM 켄코 스파 | 오아시스 에이전시',
-                desc: '필리핀 마닐라에서 만나는 \'더 오리엔타 스파 (The Orienta Spa) - SM 켄코 익스피리언스\'는 일반적인 로드 마사지숍과는 차원이 다른, 일본식 온센(Onsen) 문화와 필리핀의 정교한 테라피가 융합된 메머드급 프리미엄 웰니스 센터입니다',
-                image: 'https://oasis46.com/images/posts/post_post-1792054466218-xq7c_img_0.webp'
-              },
-              'manila-orienta-spa-sm-kenko-luxury-wellness-guide': {
-                slug: 'manila-orienta-spa-sm-kenko-luxury-wellness-guide',
-                title: '마닐라 럭셔리 마사지의 표본: 오리엔타 스파 - SM 켄코 스파 | 오아시스 에이전시',
-                desc: '필리핀 마닐라에서 만나는 \'더 오리엔타 스파 (The Orienta Spa) - SM 켄코 익스피리언스\'는 일반적인 로드 마사지숍과는 차원이 다른, 일본식 온센(Onsen) 문화와 필리핀의 정교한 테라피가 융합된 메머드급 프리미엄 웰니스 센터입니다',
-                image: 'https://oasis46.com/images/posts/post_post-1792054466218-xq7c_img_0.webp'
-              },
-              '1792054466218-xq7c': {
-                slug: 'manila-orienta-spa-sm-kenko-luxury-wellness-guide',
-                title: '마닐라 럭셔리 마사지의 표본: 오리엔타 스파 - SM 켄코 스파 | 오아시스 에이전시',
-                desc: '필리핀 마닐라에서 만나는 \'더 오리엔타 스파 (The Orienta Spa) - SM 켄코 익스피리언스\'는 일반적인 로드 마사지숍과는 차원이 다른, 일본식 온센(Onsen) 문화와 필리핀의 정교한 테라피가 융합된 메머드급 프리미엄 웰니스 센터입니다',
-                image: 'https://oasis46.com/images/posts/post_post-1792054466218-xq7c_img_0.webp'
-              },
-              'post-1791450511355-82g5': {
-                slug: 'manila-safety-guide-pasay-bgc-makati-infrastructure',
-                title: '한국 수준의 치안 인프라: 마닐라 3대 도시(파사이·BGC·마카티) | 오아시스 에이전시',
-                desc: '한국만큼 안전한 마닐라의 3대 도시 - 핵심 요약 \'필리핀 마닐라\'라는 단어가 주는 막연한 치안에 대한 우려는 도시 전체를 일반화한 결과에서 기인합니다. 실제 메트로 마닐라의 경제, 비즈니스, 프리미엄 호스피탈리티를 견인하는 3대 핵심 구역인 BGC(보니파시오 글로벌 시티), 마카티(M',
-                image: 'https://oasis46.com/images/posts/post_img_1791650081208_1.webp'
-              },
-              'manila-safety-guide-pasay-bgc-makati-infrastructure': {
-                slug: 'manila-safety-guide-pasay-bgc-makati-infrastructure',
-                title: '한국 수준의 치안 인프라: 마닐라 3대 도시(파사이·BGC·마카티) | 오아시스 에이전시',
-                desc: '한국만큼 안전한 마닐라의 3대 도시 - 핵심 요약 \'필리핀 마닐라\'라는 단어가 주는 막연한 치안에 대한 우려는 도시 전체를 일반화한 결과에서 기인합니다. 실제 메트로 마닐라의 경제, 비즈니스, 프리미엄 호스피탈리티를 견인하는 3대 핵심 구역인 BGC(보니파시오 글로벌 시티), 마카티(M',
-                image: 'https://oasis46.com/images/posts/post_img_1791650081208_1.webp'
-              },
-              '1791450511355-82g5': {
-                slug: 'manila-safety-guide-pasay-bgc-makati-infrastructure',
-                title: '한국 수준의 치안 인프라: 마닐라 3대 도시(파사이·BGC·마카티) | 오아시스 에이전시',
-                desc: '한국만큼 안전한 마닐라의 3대 도시 - 핵심 요약 \'필리핀 마닐라\'라는 단어가 주는 막연한 치안에 대한 우려는 도시 전체를 일반화한 결과에서 기인합니다. 실제 메트로 마닐라의 경제, 비즈니스, 프리미엄 호스피탈리티를 견인하는 3대 핵심 구역인 BGC(보니파시오 글로벌 시티), 마카티(M',
-                image: 'https://oasis46.com/images/posts/post_img_1791650081208_1.webp'
-              },
-              'post-1791435019444-0wqa': {
-                slug: 'manila-shabu-khan-unlimited-shabu-guide',
-                title: '가성비와 퀄리티 만족 무한리필 샤브샤브: 샤브칸(SHABU KHAN) | 오아시스 에이전시',
-                desc: '한국인들에게 인기 좋은 무한리필 샤브샤브 샤브칸 - 핵심 요약 필리핀 마닐라는 다채로운 미식의 도시이지만, 여행의 피로가 누적될수록 든든하고 속 편한 국물 요리나 한식이 그리워지는 순간이 반드시 찾아옵니다. 이때 가장 완벽한 대안으로 떠오르는 곳이 바로 무한리필 샤브샤브 전문점 \'샤브칸',
-                image: 'https://oasis46.com/images/posts/post_img_1791650081212_1.webp'
-              },
-              'manila-shabu-khan-unlimited-shabu-guide': {
-                slug: 'manila-shabu-khan-unlimited-shabu-guide',
-                title: '가성비와 퀄리티 만족 무한리필 샤브샤브: 샤브칸(SHABU KHAN) | 오아시스 에이전시',
-                desc: '한국인들에게 인기 좋은 무한리필 샤브샤브 샤브칸 - 핵심 요약 필리핀 마닐라는 다채로운 미식의 도시이지만, 여행의 피로가 누적될수록 든든하고 속 편한 국물 요리나 한식이 그리워지는 순간이 반드시 찾아옵니다. 이때 가장 완벽한 대안으로 떠오르는 곳이 바로 무한리필 샤브샤브 전문점 \'샤브칸',
-                image: 'https://oasis46.com/images/posts/post_img_1791650081212_1.webp'
-              },
-              '1791435019444-0wqa': {
-                slug: 'manila-shabu-khan-unlimited-shabu-guide',
-                title: '가성비와 퀄리티 만족 무한리필 샤브샤브: 샤브칸(SHABU KHAN) | 오아시스 에이전시',
-                desc: '한국인들에게 인기 좋은 무한리필 샤브샤브 샤브칸 - 핵심 요약 필리핀 마닐라는 다채로운 미식의 도시이지만, 여행의 피로가 누적될수록 든든하고 속 편한 국물 요리나 한식이 그리워지는 순간이 반드시 찾아옵니다. 이때 가장 완벽한 대안으로 떠오르는 곳이 바로 무한리필 샤브샤브 전문점 \'샤브칸',
-                image: 'https://oasis46.com/images/posts/post_img_1791650081212_1.webp'
-              },
-              'post-1791357787254-0kjc': {
-                slug: 'manila-makati-filling-station-retro-dining-hotplace',
-                title: '마닐라 최고의 인스타그래머블 핫플:  이색 레트로 다이닝 \'필링스테이션\' | 오아시스 에이전시',
-                desc: '마닐라 젠지들이 사랑하는 최고의 스팟, 필링스테이션 - 핵심 요약 필리핀 마닐라의 비즈니스 중심지 마카티(Makati), 그중에서도 가장 트렌디한 나이트라이프의 성지로 꼽히는 팝라시온(Poblacion) 구역에는 전 세계 여행객들의 발길이 끊이지 않는 독보적인 테마 레스토랑이 있습니다.',
-                image: 'https://oasis46.com/images/posts/post_post-1791357787254-0kjc_img_0.webp'
-              },
-              'manila-makati-filling-station-retro-dining-hotplace': {
-                slug: 'manila-makati-filling-station-retro-dining-hotplace',
-                title: '마닐라 최고의 인스타그래머블 핫플:  이색 레트로 다이닝 \'필링스테이션\' | 오아시스 에이전시',
-                desc: '마닐라 젠지들이 사랑하는 최고의 스팟, 필링스테이션 - 핵심 요약 필리핀 마닐라의 비즈니스 중심지 마카티(Makati), 그중에서도 가장 트렌디한 나이트라이프의 성지로 꼽히는 팝라시온(Poblacion) 구역에는 전 세계 여행객들의 발길이 끊이지 않는 독보적인 테마 레스토랑이 있습니다.',
-                image: 'https://oasis46.com/images/posts/post_post-1791357787254-0kjc_img_0.webp'
-              },
-              '1791357787254-0kjc': {
-                slug: 'manila-makati-filling-station-retro-dining-hotplace',
-                title: '마닐라 최고의 인스타그래머블 핫플:  이색 레트로 다이닝 \'필링스테이션\' | 오아시스 에이전시',
-                desc: '마닐라 젠지들이 사랑하는 최고의 스팟, 필링스테이션 - 핵심 요약 필리핀 마닐라의 비즈니스 중심지 마카티(Makati), 그중에서도 가장 트렌디한 나이트라이프의 성지로 꼽히는 팝라시온(Poblacion) 구역에는 전 세계 여행객들의 발길이 끊이지 않는 독보적인 테마 레스토랑이 있습니다.',
-                image: 'https://oasis46.com/images/posts/post_post-1791357787254-0kjc_img_0.webp'
-              },
-              'post-1791305289791-vpqr': {
-                slug: 'city-of-dreams-manila-pool-comparison-nuwa-nobu-hyatt',
-                title: '마닐라 시티오브드림 COD 카지노 호텔 수영장 비교: 누와, 노부, 하얏트 | 오아시스 에이전시',
-                desc: '시티오브드림(COD) 누와, 노부, 하얏트 취향별 수영장 비교 분석 - 필리핀 마닐라 엔터테인먼트 시티에 위치한 시티오브드림(COD)은 서로 다른 매력의 3개 호텔 브랜드가 모여 있는 복합 리조트입니다. 누와(Nüwa), 노부(Nobu), 하얏트 리젠시(Hyatt Regency)는 각 ',
-                image: 'https://oasis46.com/images/posts/post_post-1791305289791-vpqr_thumb.webp'
-              },
-              'city-of-dreams-manila-pool-comparison-nuwa-nobu-hyatt': {
-                slug: 'city-of-dreams-manila-pool-comparison-nuwa-nobu-hyatt',
-                title: '마닐라 시티오브드림 COD 카지노 호텔 수영장 비교: 누와, 노부, 하얏트 | 오아시스 에이전시',
-                desc: '시티오브드림(COD) 누와, 노부, 하얏트 취향별 수영장 비교 분석 - 필리핀 마닐라 엔터테인먼트 시티에 위치한 시티오브드림(COD)은 서로 다른 매력의 3개 호텔 브랜드가 모여 있는 복합 리조트입니다. 누와(Nüwa), 노부(Nobu), 하얏트 리젠시(Hyatt Regency)는 각 ',
-                image: 'https://oasis46.com/images/posts/post_post-1791305289791-vpqr_thumb.webp'
-              },
-              '1791305289791-vpqr': {
-                slug: 'city-of-dreams-manila-pool-comparison-nuwa-nobu-hyatt',
-                title: '마닐라 시티오브드림 COD 카지노 호텔 수영장 비교: 누와, 노부, 하얏트 | 오아시스 에이전시',
-                desc: '시티오브드림(COD) 누와, 노부, 하얏트 취향별 수영장 비교 분석 - 필리핀 마닐라 엔터테인먼트 시티에 위치한 시티오브드림(COD)은 서로 다른 매력의 3개 호텔 브랜드가 모여 있는 복합 리조트입니다. 누와(Nüwa), 노부(Nobu), 하얏트 리젠시(Hyatt Regency)는 각 ',
-                image: 'https://oasis46.com/images/posts/post_post-1791305289791-vpqr_thumb.webp'
-              },
-              'post-1791304802946-7dtd': {
-                slug: 'manila-casino-agent-vs-agency-comparison',
-                title: '마닐라 카지노 에이전트 VS 에이전시 뭐가 다를까? | 오아시스 에이전시',
-                desc: '마닐라 엔터테인먼트 시티를 찾는 여행객 사이에서 에이전트와 에이전시의 차이에 대한 명확한 기준을 알지 못하는 분들이 많습니다다. ​ 에이전트는 개인이 운영하는 매니지먼트이고 에이전시는 기업형으로 단체가 운영하는 매니지먼트 프로그램이라고 보시면 됩니다...',
-                image: 'https://oasis46.com/images/posts/post_post-1791304802946-7dtd_thumb.webp'
-              },
-              'manila-casino-agent-vs-agency-comparison': {
-                slug: 'manila-casino-agent-vs-agency-comparison',
-                title: '마닐라 카지노 에이전트 VS 에이전시 뭐가 다를까? | 오아시스 에이전시',
-                desc: '마닐라 엔터테인먼트 시티를 찾는 여행객 사이에서 에이전트와 에이전시의 차이에 대한 명확한 기준을 알지 못하는 분들이 많습니다다. ​ 에이전트는 개인이 운영하는 매니지먼트이고 에이전시는 기업형으로 단체가 운영하는 매니지먼트 프로그램이라고 보시면 됩니다...',
-                image: 'https://oasis46.com/images/posts/post_post-1791304802946-7dtd_thumb.webp'
-              },
-              '1791304802946-7dtd': {
-                slug: 'manila-casino-agent-vs-agency-comparison',
-                title: '마닐라 카지노 에이전트 VS 에이전시 뭐가 다를까? | 오아시스 에이전시',
-                desc: '마닐라 엔터테인먼트 시티를 찾는 여행객 사이에서 에이전트와 에이전시의 차이에 대한 명확한 기준을 알지 못하는 분들이 많습니다다. ​ 에이전트는 개인이 운영하는 매니지먼트이고 에이전시는 기업형으로 단체가 운영하는 매니지먼트 프로그램이라고 보시면 됩니다...',
-                image: 'https://oasis46.com/images/posts/post_post-1791304802946-7dtd_thumb.webp'
-              },
-              'post-1791304217464-nwfw': {
-                slug: 'okada-manila-sunmi-vip-concert-oasis-allocation',
-                title: '오카다 \'선미\' VIP전용 콘서트: 오아시스 에이전시 한정 수량 배정 | 오아시스 에이전시',
-                desc: '오카다 선미 VIP콘서트 오아시스 한정수량 배정 - 오카다 마닐라의 상징적인 실내 돔 클럽 \'코브 마닐라(Cove Manila)\'에서 중추절 기념 특별 콘서트 \'GOLDEN MOON MELODIES\'가 열립니다. ​ K-POP 아티스트 선미(SUNMI) 의 단독 라이브 무대와 함께 Mi',
-                image: 'https://oasis46.com/images/posts/post_post-1791304217464-nwfw_thumb.webp'
-              },
-              'okada-manila-sunmi-vip-concert-oasis-allocation': {
-                slug: 'okada-manila-sunmi-vip-concert-oasis-allocation',
-                title: '오카다 \'선미\' VIP전용 콘서트: 오아시스 에이전시 한정 수량 배정 | 오아시스 에이전시',
-                desc: '오카다 선미 VIP콘서트 오아시스 한정수량 배정 - 오카다 마닐라의 상징적인 실내 돔 클럽 \'코브 마닐라(Cove Manila)\'에서 중추절 기념 특별 콘서트 \'GOLDEN MOON MELODIES\'가 열립니다. ​ K-POP 아티스트 선미(SUNMI) 의 단독 라이브 무대와 함께 Mi',
-                image: 'https://oasis46.com/images/posts/post_post-1791304217464-nwfw_thumb.webp'
-              },
-              '1791304217464-nwfw': {
-                slug: 'okada-manila-sunmi-vip-concert-oasis-allocation',
-                title: '오카다 \'선미\' VIP전용 콘서트: 오아시스 에이전시 한정 수량 배정 | 오아시스 에이전시',
-                desc: '오카다 선미 VIP콘서트 오아시스 한정수량 배정 - 오카다 마닐라의 상징적인 실내 돔 클럽 \'코브 마닐라(Cove Manila)\'에서 중추절 기념 특별 콘서트 \'GOLDEN MOON MELODIES\'가 열립니다. ​ K-POP 아티스트 선미(SUNMI) 의 단독 라이브 무대와 함께 Mi',
-                image: 'https://oasis46.com/images/posts/post_post-1791304217464-nwfw_thumb.webp'
-              },
-              'post-1791044586368-915x': {
-                slug: 'manila-verified-spa-massage-safe-booking-guide',
-                title: '검증된 마사지샵 구별법 및 안전 예약 전략 | 오아시스 에이전시',
-                desc: '필리핀에서 가장 마사지 잘 받는법 - 핵심 요약 필리핀 마닐라 여행 중 스파 및 마사지 체험은 한국 대비 합리적인 가격과 높은 서비스 퀄리티로 인해 모든 여행객의 필수 코스로 꼽힙니다. 그러나 현지 정보가 부족한 상태에서 무분별한 호객행위나 비정상적으로 저렴한 가격에 현혹되어 무허가 업',
-                image: 'https://oasis46.com/images/posts/post_post-1791044586368-915x_thumb.webp'
-              },
-              'manila-verified-spa-massage-safe-booking-guide': {
-                slug: 'manila-verified-spa-massage-safe-booking-guide',
-                title: '검증된 마사지샵 구별법 및 안전 예약 전략 | 오아시스 에이전시',
-                desc: '필리핀에서 가장 마사지 잘 받는법 - 핵심 요약 필리핀 마닐라 여행 중 스파 및 마사지 체험은 한국 대비 합리적인 가격과 높은 서비스 퀄리티로 인해 모든 여행객의 필수 코스로 꼽힙니다. 그러나 현지 정보가 부족한 상태에서 무분별한 호객행위나 비정상적으로 저렴한 가격에 현혹되어 무허가 업',
-                image: 'https://oasis46.com/images/posts/post_post-1791044586368-915x_thumb.webp'
-              },
-              '1791044586368-915x': {
-                slug: 'manila-verified-spa-massage-safe-booking-guide',
-                title: '검증된 마사지샵 구별법 및 안전 예약 전략 | 오아시스 에이전시',
-                desc: '필리핀에서 가장 마사지 잘 받는법 - 핵심 요약 필리핀 마닐라 여행 중 스파 및 마사지 체험은 한국 대비 합리적인 가격과 높은 서비스 퀄리티로 인해 모든 여행객의 필수 코스로 꼽힙니다. 그러나 현지 정보가 부족한 상태에서 무분별한 호객행위나 비정상적으로 저렴한 가격에 현혹되어 무허가 업',
-                image: 'https://oasis46.com/images/posts/post_post-1791044586368-915x_thumb.webp'
-              },
-              'promo-1': {
-                slug: 'cod-manila-new-member-extra-3-nights-free-room-promotion',
-                title: '[10월] COD 신규회원 추가 3박 프리룸 프로모션 | 오아시스 에이전시',
-                desc: '기존 프리룸 + 추가 프리룸 3박이 제공되는 혜택 - ✈️ 오아시스 10월 COD 신규회원 추가 혜택 10월 오아시스를 이용해주시는 고객님들 중 COD 시티오브드림을 처음 방문하시는 회원님을 대상으로 기존 프리룸 혜택에 추가로 3박을 프리룸으로 제공하는 프로모션을 진행합니다. 기존 프리',
-                image: 'https://oasis46.com/images/posts/post_post-1791016351516-bgbw_img_0.webp'
-              },
-              'cod-manila-new-member-extra-3-nights-free-room-promotion': {
-                slug: 'cod-manila-new-member-extra-3-nights-free-room-promotion',
-                title: '[10월] COD 신규회원 추가 3박 프리룸 프로모션 | 오아시스 에이전시',
-                desc: '기존 프리룸 + 추가 프리룸 3박이 제공되는 혜택 - ✈️ 오아시스 10월 COD 신규회원 추가 혜택 10월 오아시스를 이용해주시는 고객님들 중 COD 시티오브드림을 처음 방문하시는 회원님을 대상으로 기존 프리룸 혜택에 추가로 3박을 프리룸으로 제공하는 프로모션을 진행합니다. 기존 프리',
-                image: 'https://oasis46.com/images/posts/post_post-1791016351516-bgbw_img_0.webp'
-              },
-              'post-2': {
-                slug: 'why-manila-casino-agency-cost-benefits-guide',
-                title: '필리핀 마닐라 카지노 에이전시 왜 필요해? 실제 비용혜택 정리 | 오아시스 에이전시',
-                desc: '핵심 요약: 여행하는 동안 손만 까닥 하셔도 됩니다. 시간과 비용을 40% 이상 절감합니다.',
-                image: 'https://oasis46.com/images/posts/post_2_img_0.webp'
-              },
-              'why-manila-casino-agency-cost-benefits-guide': {
-                slug: 'why-manila-casino-agency-cost-benefits-guide',
-                title: '필리핀 마닐라 카지노 에이전시 왜 필요해? 실제 비용혜택 정리 | 오아시스 에이전시',
-                desc: '핵심 요약: 여행하는 동안 손만 까닥 하셔도 됩니다. 시간과 비용을 40% 이상 절감합니다.',
-                image: 'https://oasis46.com/images/posts/post_2_img_0.webp'
-              },
-              'post-5': {
-                slug: 'airfare-fuel-surcharge-manila-free-flight-ticket-guide',
-                title: '유류할증료 두달연속 인상! 필리핀 마닐라 무료항공권 혜택 노려야 하는 이유 | 오아시스 에이전시',
-                desc: '국제유가상승으로 인한 유류할증료 인상. 무료항공권이 절실한 때! - 올가을, 겨울 해외여행을 계획하고 계신다면 항공권 예매를 서두르셔야겠습니다. 국제유가 고공행진의 여파로 10월 국제선 항공권 유류할증료가 두 달 연속 인상됩니다. 게다가 연말 11월,12월, 1월까지 전쟁이 계속되고 있',
-                image: 'https://oasis46.com/images/posts/post_5_img_0.webp'
-              },
-              'airfare-fuel-surcharge-manila-free-flight-ticket-guide': {
-                slug: 'airfare-fuel-surcharge-manila-free-flight-ticket-guide',
-                title: '유류할증료 두달연속 인상! 필리핀 마닐라 무료항공권 혜택 노려야 하는 이유 | 오아시스 에이전시',
-                desc: '국제유가상승으로 인한 유류할증료 인상. 무료항공권이 절실한 때! - 올가을, 겨울 해외여행을 계획하고 계신다면 항공권 예매를 서두르셔야겠습니다. 국제유가 고공행진의 여파로 10월 국제선 항공권 유류할증료가 두 달 연속 인상됩니다. 게다가 연말 11월,12월, 1월까지 전쟁이 계속되고 있',
-                image: 'https://oasis46.com/images/posts/post_5_img_0.webp'
-              },
-              'promo-3': {
-                slug: 'manila-5-star-hotel-3-nights-free-room-new-member-event',
-                title: '9월 신규회원대상 이벤트!! 마닐라 5성급호텔 프리룸 3박 | 오아시스 에이전시',
-                desc: '오아시스 9월프로모션 마닐라 5성급호텔 프리룸3박 혜택 - 신규고객 풀패키지 쏜다! - 9월 신규회원대상 이벤트!! 마닐라 5성급호텔 프리룸 3박 오아시스 9월 프로모션: 마닐라 5성급 호텔 프리룸 3박 혜택! ✈️ 오아시스 9월 마지막 이벤트! 신규 고객 풀패키지 쏜다! 추석 연휴 및',
-                image: 'https://oasis46.com/images/posts/post_0_thumb.webp'
-              },
-              'manila-5-star-hotel-3-nights-free-room-new-member-event': {
-                slug: 'manila-5-star-hotel-3-nights-free-room-new-member-event',
-                title: '9월 신규회원대상 이벤트!! 마닐라 5성급호텔 프리룸 3박 | 오아시스 에이전시',
-                desc: '오아시스 9월프로모션 마닐라 5성급호텔 프리룸3박 혜택 - 신규고객 풀패키지 쏜다! - 9월 신규회원대상 이벤트!! 마닐라 5성급호텔 프리룸 3박 오아시스 9월 프로모션: 마닐라 5성급 호텔 프리룸 3박 혜택! ✈️ 오아시스 9월 마지막 이벤트! 신규 고객 풀패키지 쏜다! 추석 연휴 및',
-                image: 'https://oasis46.com/images/posts/post_0_thumb.webp'
-              },
-              'post-6': {
-                slug: 'manila-top-4-casino-resorts-okada-cod-solaire-comparison',
-                title: '마닐라 카지노 4대호텔 오카다,COD,솔레어 완벽 비교 가이드 | 오아시스 에이전시',
-                desc: '마닐라 4대 카지노 리조트(솔레어, 오카다, 시오디, 뉴포트) 완벽한 비교 가이드를 준비했습니다',
-                image: 'https://oasis46.com/images/posts/post_post-6_img_0.webp'
-              },
-              'manila-top-4-casino-resorts-okada-cod-solaire-comparison': {
-                slug: 'manila-top-4-casino-resorts-okada-cod-solaire-comparison',
-                title: '마닐라 카지노 4대호텔 오카다,COD,솔레어 완벽 비교 가이드 | 오아시스 에이전시',
-                desc: '마닐라 4대 카지노 리조트(솔레어, 오카다, 시오디, 뉴포트) 완벽한 비교 가이드를 준비했습니다',
-                image: 'https://oasis46.com/images/posts/post_post-6_img_0.webp'
-              },
-              'post-7': {
-                slug: 'philippine-peso-7-year-low-best-time-to-travel-manila',
-                title: '페소환율 7년만의 최저기록 지금이 여행 최적기! | 오아시스 에이전시',
-                desc: '7년만의 페소 환율 최저기록 - 구매력 극대화와 필리핀 여행 최적기 분석. - 핵심 요약 최근 원·페소 환율이 7년 만에 최저점을 돌파하며 필리핀 여행 시장에 전례 없는 경제적 기회가 열렸습니다. 글로벌 인플레이션으로 인해 전 세계적인 여행 경비가 상승하는 추세 속에서, 필리핀 페소화의',
-                image: 'https://oasis46.com/images/posts/post_7_img_0.webp'
-              },
-              'philippine-peso-7-year-low-best-time-to-travel-manila': {
-                slug: 'philippine-peso-7-year-low-best-time-to-travel-manila',
-                title: '페소환율 7년만의 최저기록 지금이 여행 최적기! | 오아시스 에이전시',
-                desc: '7년만의 페소 환율 최저기록 - 구매력 극대화와 필리핀 여행 최적기 분석. - 핵심 요약 최근 원·페소 환율이 7년 만에 최저점을 돌파하며 필리핀 여행 시장에 전례 없는 경제적 기회가 열렸습니다. 글로벌 인플레이션으로 인해 전 세계적인 여행 경비가 상승하는 추세 속에서, 필리핀 페소화의',
-                image: 'https://oasis46.com/images/posts/post_7_img_0.webp'
-              },
-              'post-8': {
-                slug: 'philippines-smoking-ban-eo26-traveler-safety-guide',
-                title: '필리핀 여행주의! 금연법 강력처벌! 대처 가이드 | 오아시스 에이전시',
-                desc: '필리핀 금연법 여행자도 강력처벌! 공공장소 흡연 규정 및 안전 대처 가이드. - 핵심 요약 필리핀은 동남아시아에서 가장 강력한 국가 단위의 금연 정책(행정명령 제26호, EO 26)을 시행하고 있는 국가입니다. 특히 외국인 관광객에 대한 예외가 전혀 없으며, 공공장소 흡연 적발 시 현장',
-                image: 'https://oasis46.com/images/posts/post_4_thumb.webp'
-              },
-              'philippines-smoking-ban-eo26-traveler-safety-guide': {
-                slug: 'philippines-smoking-ban-eo26-traveler-safety-guide',
-                title: '필리핀 여행주의! 금연법 강력처벌! 대처 가이드 | 오아시스 에이전시',
-                desc: '필리핀 금연법 여행자도 강력처벌! 공공장소 흡연 규정 및 안전 대처 가이드. - 핵심 요약 필리핀은 동남아시아에서 가장 강력한 국가 단위의 금연 정책(행정명령 제26호, EO 26)을 시행하고 있는 국가입니다. 특히 외국인 관광객에 대한 예외가 전혀 없으며, 공공장소 흡연 적발 시 현장',
-                image: 'https://oasis46.com/images/posts/post_4_thumb.webp'
-              },
-              'promo-4': {
-                slug: 'oasis-returning-member-okada-suite-3-nights-free-promotion',
-                title: '2026 9월 기존 회원 대상, 스위트룸 3박 무료 특별 프로모션 | 오아시스 에이전시',
-                desc: '사전 예약 고객 대상 마닐라 대표 5성급 리조트 오카다 마닐라 오션뷰 스위트룸 2박 무료 지원 및 웰컴 다이닝 크레딧 이벤트.',
-                image: 'https://oasis46.com/images/posts/post_post-2_thumb.webp'
-              },
-              'oasis-returning-member-okada-suite-3-nights-free-promotion': {
-                slug: 'oasis-returning-member-okada-suite-3-nights-free-promotion',
-                title: '2026 9월 기존 회원 대상, 스위트룸 3박 무료 특별 프로모션 | 오아시스 에이전시',
-                desc: '사전 예약 고객 대상 마닐라 대표 5성급 리조트 오카다 마닐라 오션뷰 스위트룸 2박 무료 지원 및 웰컴 다이닝 크레딧 이벤트.',
-                image: 'https://oasis46.com/images/posts/post_post-2_thumb.webp'
-              },
-              'post-9': {
-                slug: 'clark-hann-casino-resort-new-vip-private-salon-guide',
-                title: '클락 한 카지노 리조트 신규 VIP 프라이빗 살롱 확장 오픈 | 오아시스 에이전시',
-                desc: '클락 최고의 5성급 한 카지노에 최신식 프라이빗 VIP 전용 테이블과 한국인 전용 VIP 라운지가 확장 오픈하였습니다.',
-                image: 'https://oasis46.com/images/posts/post_post-3_img_0.webp'
-              },
-              'clark-hann-casino-resort-new-vip-private-salon-guide': {
-                slug: 'clark-hann-casino-resort-new-vip-private-salon-guide',
-                title: '클락 한 카지노 리조트 신규 VIP 프라이빗 살롱 확장 오픈 | 오아시스 에이전시',
-                desc: '클락 최고의 5성급 한 카지노에 최신식 프라이빗 VIP 전용 테이블과 한국인 전용 VIP 라운지가 확장 오픈하였습니다.',
-                image: 'https://oasis46.com/images/posts/post_post-3_img_0.webp'
-              },
-              'post-10': {
-                slug: 'manila-bgc-fine-dining-rooftop-lounge-best-5',
-                title: '마닐라 BGC 하이엔드 다이닝 & 루프탑 라운지 BEST 5 | 오아시스 에이전시',
-                desc: '필리핀의 맨해튼이라 불리는 BGC 보니파시오의 최상급 스테이크하우스, 미슐랭 파인다이닝, 야경 루프탑 바 가이드.',
-                image: 'https://oasis46.com/images/posts/post-5-img-2.webp'
-              },
-              'manila-bgc-fine-dining-rooftop-lounge-best-5': {
-                slug: 'manila-bgc-fine-dining-rooftop-lounge-best-5',
-                title: '마닐라 BGC 하이엔드 다이닝 & 루프탑 라운지 BEST 5 | 오아시스 에이전시',
-                desc: '필리핀의 맨해튼이라 불리는 BGC 보니파시오의 최상급 스테이크하우스, 미슐랭 파인다이닝, 야경 루프탑 바 가이드.',
-                image: 'https://oasis46.com/images/posts/post-5-img-2.webp'
-              },
-              'promo-5': {
-                slug: 'newport-world-cod-rolling-1-5-flight-voucher-promotion',
-                title: '2026 뉴포트 월드 & 마닐라 COD 카지노 롤링 1.5% 및 항공권 바우처 특별 프로모션 | 오아시스 에이전시',
-                desc: '신규 및 기존 VIP 회원 대상 마닐라 대표 카지노 롤링 최대 1.5% 다이렉트 정산 및 왕복 무료 항공권 바우처 페이백 지원 프로모션.',
-                image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fm=webp&fit=crop&w=800&q=80'
-              },
-              'newport-world-cod-rolling-1-5-flight-voucher-promotion': {
-                slug: 'newport-world-cod-rolling-1-5-flight-voucher-promotion',
-                title: '2026 뉴포트 월드 & 마닐라 COD 카지노 롤링 1.5% 및 항공권 바우처 특별 프로모션 | 오아시스 에이전시',
-                desc: '신규 및 기존 VIP 회원 대상 마닐라 대표 카지노 롤링 최대 1.5% 다이렉트 정산 및 왕복 무료 항공권 바우처 페이백 지원 프로모션.',
-                image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fm=webp&fit=crop&w=800&q=80'
-              },
-              'post-4': {
-                slug: 'philippines-smoking-ban-eo26-traveler-safety-guide',
-                title: '필리핀 여행주의! 금연법 강력처벌! 대처 가이드 | 오아시스 에이전시',
-                desc: '필리핀 금연법 여행자도 강력처벌! 공공장소 흡연 규정 및 안전 대처 가이드. - 핵심 요약 필리핀은 동남아시아에서 가장 강력한 국가 단위의 금연 정책(행정명령 제26호, EO 26)을 시행하고 있는 국가입니다. 특히 외국인 관광객에 대한 예외가 전혀 없으며, 공공장소 흡연 적발 시 현장',
-                image: 'https://oasis46.com/images/posts/post_4_thumb.webp'
-              },
-              'post-1791016351516-bgbw': {
-                slug: 'cod-manila-new-member-extra-3-nights-free-room-promotion',
-                title: '[10월] COD 신규회원 추가 3박 프리룸 프로모션 | 오아시스 에이전시',
-                desc: '기존 프리룸 + 추가 프리룸 3박이 제공되는 혜택 - ✈️ 오아시스 10월 COD 신규회원 추가 혜택 10월 오아시스를 이용해주시는 고객님들 중 COD 시티오브드림을 처음 방문하시는 회원님을 대상으로 기존 프리룸 혜택에 추가로 3박을 프리룸으로 제공하는 프로모션을 진행합니다. 기존 프리',
-                image: 'https://oasis46.com/images/posts/post_post-1791016351516-bgbw_img_0.webp'
-              }
-            };
-            
-            var cleanId = String(lookupKey).trim();
-            var postData = postMap[cleanId] ||
-              postMap[cleanId.toLowerCase()] ||
-              (cleanId.startsWith('post-') ? postMap[cleanId.replace('post-', '')] : postMap['post-' + cleanId]) ||
-              (cleanId.startsWith('promo-') ? postMap[cleanId.replace('promo-', '')] : postMap['promo-' + cleanId]) ||
-              (cleanId.startsWith('notice-') ? postMap[cleanId.replace('notice-', '')] : postMap['notice-' + cleanId]);
-
-            var setSeoTags = function(t, d, img, slug) {
-              var resolvedSlug = slug || (slugMatch ? decodeURIComponent(slugMatch[1]) : cleanId);
-              var targetUrl = 'https://oasis46.com/magazine/' + encodeURIComponent(resolvedSlug) + '/';
-              var canonicalLink = document.getElementById('canonical-url');
-              if (canonicalLink) canonicalLink.setAttribute('href', targetUrl);
-              document.title = t;
-              var mDesc = document.querySelector('meta[name="description"]');
-              if (mDesc) mDesc.setAttribute('content', d);
-              var oTitle = document.querySelector('meta[property="og:title"]');
-              if (oTitle) oTitle.setAttribute('content', t);
-              var oDesc = document.querySelector('meta[property="og:description"]');
-              if (oDesc) oDesc.setAttribute('content', d);
-              var oUrl = document.querySelector('meta[property="og:url"]');
-              if (oUrl) oUrl.setAttribute('content', targetUrl);
-              var twTitle = document.querySelector('meta[name="twitter:title"]');
-              if (twTitle) twTitle.setAttribute('content', t);
-              var twDesc = document.querySelector('meta[name="twitter:description"]');
-              if (twDesc) twDesc.setAttribute('content', d);
-              var finalImg = img || 'https://oasis46.com/logo.jpg';
-              var oImg = document.querySelector('meta[property="og:image"]');
-              if (oImg) oImg.setAttribute('content', finalImg);
-              var twImg = document.querySelector('meta[name="twitter:image"]');
-              if (twImg) twImg.setAttribute('content', finalImg);
-            };
-
-            if (postData) {
-              setSeoTags(postData.title, postData.desc, postData.image, postData.slug);
-            } else if (postId) {
-              var dbId = 'app-database';
-              var projectId = 'bold-course-v8chg';
-              var apiUrl = 'https://firestore.googleapis.com/v1/projects/' + projectId + '/databases/' + dbId + '/documents/posts/' + encodeURIComponent(cleanId) + '?mask.fieldPaths=title&mask.fieldPaths=summary&mask.fieldPaths=thumbnail&mask.fieldPaths=slug&mask.fieldPaths=isDeleted';
-
-              fetch(apiUrl).then(function(res) { return res.json(); }).then(function(data) {
-                if (data && data.fields && data.fields.title && !(data.fields.isDeleted && data.fields.isDeleted.booleanValue)) {
-                  var fetchedTitle = data.fields.title.stringValue + ' | 오아시스 에이전시';
-                  var rawDesc = data.fields.summary ? String(data.fields.summary.stringValue || '') : '';
-                  var fetchedDesc = rawDesc.replace(/&amp;/gi, '&').replace(/&nbsp;/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
-                  var rawThumb = data.fields.thumbnail ? String(data.fields.thumbnail.stringValue || '') : '';
-                  var fetchedImg = (rawThumb && !rawThumb.startsWith('data:')) ? (rawThumb.startsWith('/') ? 'https://oasis46.com' + rawThumb : rawThumb) : 'https://oasis46.com/logo.jpg';
-                  var fetchedSlug = data.fields.slug && data.fields.slug.stringValue ? data.fields.slug.stringValue : cleanId;
-                  setSeoTags(fetchedTitle, fetchedDesc, fetchedImg, fetchedSlug);
-                } else {
-                  setSeoTags('오아시스 에이전시 공식 커뮤니티 | 오아시스 에이전시', '오아시스 에이전시 공식 커뮤니티 - 필리핀 마닐라&클락 카지노 VIP 정보, 특급 호텔 프로모션 및 여행 가이드');
-                }
-              }).catch(function() {
-                setSeoTags('오아시스 에이전시 공식 커뮤니티 | 오아시스 에이전시', '오아시스 에이전시 공식 커뮤니티 - 필리핀 마닐라&클락 카지노 VIP 정보, 특급 호텔 프로모션 및 여행 가이드');
-              });
+          if (!postId) return;
+          var legacySlugMap = {
+          '0': 'manila-5-star-hotel-3-nights-free-room-new-member-event',
+          '4': 'philippines-smoking-ban-eo26-traveler-safety-guide',
+          'post-1793781441673-xnw3': 'oasis-november-new-member-full-package-promotion',
+          'post-1791459053249-1ehh': 'manila-oasis-agency-difference-simultaneous-care',
+          'post-1791304435838-26jw': 'oasis-returning-vip-suite-2-nights-promotion',
+          'post-1796386894539-dow5': 'city-of-dreams-manila-modern-table-082-restaurant-guide',
+          'post-1796015387444-uxh8': 'manila-casino-agency-complete-guide-resort-airport-rates',
+          'post-1795602554815-ildv': 'city-of-dreams-manila-jing-ting-chinese-restaurant-menu',
+          'post-1794577174100-u2sq': 'newport-world-marriott-afc-mma-vip-ticket-promotion',
+          'post-1794374424644-jjid': 'okada-manila-disney-party-with-magic-holiday-guide',
+          'post-1794281096096-nz0k': 'sheraton-manila-bay-malate-luxury-basecamp-guide',
+          'post-1794213574900-e9kb': 'city-of-dreams-manila-hidemasa-fine-japanese-dining',
+          'post-1794146607456-xru5': 'manila-okada-cod-christmas-big-tree-photo-spot',
+          'post-1794038347932-exa3': 'manila-tomas-morato-holiday-food-bazaar-night-market',
+          'post-1793983626187-dko5': 'manila-luo-city-spa-12-hour-all-inclusive-guide',
+          'post-1793951843404-v8bn': 'twice-nayeon-manila-fanmeeting-vip-invitation-promotion',
+          'post-1793896300160-yvjs': 'cebu-nustar-resort-casino-luxury-gaming-guide',
+          'post-1793021330753-7q6t': 'city-of-dreams-manila-wolfgang-steakhouse-guide',
+          'post-1792941745342-g3ee': 'manila-opus-mall-nyx-vikings-luxury-buffet-guide',
+          'post-1792860160804-6o4j': 'newport-world-hotel-okura-manila-tokyo-luxury-guide',
+          'post-1792745166054-9hbz': 'manila-malate-izakaya-chamchi-late-night-dining',
+          'post-1792599942701-dx6y': 'newport-world-marriott-manila-airport-5min-guide',
+          'post-1792565263243-iz6g': 'solaire-resort-manila-room-types-bay-sky-tower-guide',
+          'post-1792502171467-pcsd': 'manila-jtv-vs-ktv-comparison-pricing-guide',
+          'post-1792415537792-hvuh': 'okada-manila-deluxe-room-vs-junior-suite-comparison',
+          'post-1792326874401-qot0': 'westside-city-resort-manila-2026-opening-preview',
+          'post-1792062906926-eswy': 'hilton-manila-newport-world-oktoberfest-vip-ticket',
+          'post-1792055623077-mpue': 'okada-manila-world-top-10-integrated-resort-guide',
+          'post-1792054466218-xq7c': 'manila-orienta-spa-sm-kenko-luxury-wellness-guide',
+          'post-1791450511355-82g5': 'manila-safety-guide-pasay-bgc-makati-infrastructure',
+          'post-1791435019444-0wqa': 'manila-shabu-khan-unlimited-shabu-guide',
+          'post-1791357787254-0kjc': 'manila-makati-filling-station-retro-dining-hotplace',
+          'post-1791305289791-vpqr': 'city-of-dreams-manila-pool-comparison-nuwa-nobu-hyatt',
+          'post-1791304802946-7dtd': 'manila-casino-agent-vs-agency-comparison',
+          'post-1791304217464-nwfw': 'okada-manila-sunmi-vip-concert-oasis-allocation',
+          'post-1791044586368-915x': 'manila-verified-spa-massage-safe-booking-guide',
+          'promo-1': 'cod-manila-new-member-extra-3-nights-free-room-promotion',
+          'post-2': 'why-manila-casino-agency-cost-benefits-guide',
+          'post-5': 'airfare-fuel-surcharge-manila-free-flight-ticket-guide',
+          'promo-3': 'manila-5-star-hotel-3-nights-free-room-new-member-event',
+          'post-6': 'manila-top-4-casino-resorts-okada-cod-solaire-comparison',
+          'post-7': 'philippine-peso-7-year-low-best-time-to-travel-manila',
+          'post-8': 'philippines-smoking-ban-eo26-traveler-safety-guide',
+          'promo-4': 'oasis-returning-member-okada-suite-3-nights-free-promotion',
+          'post-9': 'clark-hann-casino-resort-new-vip-private-salon-guide',
+          'post-10': 'manila-bgc-fine-dining-rooftop-lounge-best-5',
+          'promo-5': 'newport-world-cod-rolling-1-5-flight-voucher-promotion',
+          'post-1791016351516-bgbw': 'cod-manila-new-member-extra-3-nights-free-room-promotion'
+          };
+          var key = String(postId).trim();
+          var normalizedKey = key.replace(/^post-/, '');
+          var slug =
+            legacySlugMap[key] ||
+            legacySlugMap[key.toLowerCase()] ||
+            legacySlugMap[normalizedKey] ||
+            legacySlugMap['post-' + key] ||
+            legacySlugMap['promo-' + key];
+          if (slug) {
+            var targetPath = '/magazine/' + encodeURIComponent(slug) + '/';
+            var canonicalLink = document.getElementById('canonical-url');
+            if (canonicalLink) canonicalLink.setAttribute('href', 'https://oasis46.com' + targetPath);
+            if (window.history && window.history.replaceState) {
+              window.history.replaceState(null, '', targetPath);
             }
           }
-        } catch(e) {}
+        } catch (e) {}
       })();
     </script>
     <!-- Favicon & Search Engine Compliant Icons (Google 48px+ Standard, Stable URLs) -->
@@ -1088,7 +283,7 @@
         <!-- SSR_DYNAMIC_CONTENT_START -->
         <section style="margin-bottom:36px;">
           <h2 style="font-size:22px;font-weight:800;margin:0 0 12px;color:#0f172a;">오아시스 에이전시 — 필리핀 마닐라·클락 5성급 리조트 공식 VIP 에이전시</h2>
-          <p style="font-size:15px;line-height:1.7;color:#334155;margin:0 0 12px;">오아시스 에이전시는 필리핀 마닐라 엔터테인먼트 시티(오카다 마닐라, 솔레어 리조트, 시티오브드림즈 COD, 뉴포트 월드 리조트) 및 클락(한 카지노) 공식 VIP 컨시어지 서비스를 제공합니다.</p>
+          <p style="font-size:15px;line-height:1.7;color:#334155;margin:0 0 12px;">오아시스 에이전시는 필리핀 마닐라 엔터테인먼트 시티(오카다 마닐라, 솔레어 리조트, 시티오브드림즈 COD, 뉴포트월드 리조트, 웨스트사이드시티 리조트) 및 클락(한 카지노) 공식 VIP 컨시어지 서비스를 제공합니다.</p>
           <p style="font-size:15px;line-height:1.7;color:#334155;margin:0;">13년 현지 직영 운영 경험을 바탕으로 5성급 스위트룸 프리룸 지원, 공항 VIP 패스트트랙 입국 의전, 전용 리무진 픽업 및 24시간 한국인 1:1 전담 케어를 안내합니다.</p>
         </section>
         <section style="margin-bottom:36px;">
@@ -1098,7 +293,7 @@
             <li><a href="https://oasis46.com/resorts/solaire/" style="color:#30308A;font-weight:700;">솔레어 리조트 &amp; 카지노 (Solaire Resort Entertainment City)</a> — 포브스 5성급 솔레어 리조트(Solaire Resort) 베이타워·스카이타워 스위트룸, 솔레어 클럽 VIP 살롱, 공항 리무진 픽업 및 오아시스 전용 혜택을 확인하세요.</li>
             <li><a href="https://oasis46.com/resorts/city-of-dreams/" style="color:#30308A;font-weight:700;">시티 오브 드림즈 마닐라 (COD) (City of Dreams Manila)</a> — 누와(Nüwa), 노부(Nobu), 하얏트 리젠시 3대 5성급 호텔이 결합된 시티 오브 드림즈 마닐라(COD) 공식 VIP 에이전시 프리룸 및 다이닝 혜택을 확인하세요.</li>
             <li><a href="https://oasis46.com/resorts/newport-world/" style="color:#30308A;font-weight:700;">뉴포트월드 리조트 (Newport World Resorts Manila)</a> — 마닐라 공항 제3터미널 도보 브릿지 직결 뉴포트월드 리조트(메리어트·힐튼·오쿠라·쉐라톤) VIP 클럽 및 단기 체류 최적화 혜택을 확인하세요.</li>
-            <li><a href="https://oasis46.com/resorts/westside-city/" style="color:#30308A;font-weight:700;">웨스트사이트시티 리조트 (Westside City Resorts World Manila)</a> — 마닐라 엔터테인먼트 시티 차세대 초특급 복합 리조트 웨스트사이트시티 리조트(Westside City) VIP 프리룸·살롱·공항 픽업 공식 안내를 확인하세요.</li>
+            <li><a href="https://oasis46.com/resorts/westside-city/" style="color:#30308A;font-weight:700;">웨스트사이드시티 리조트 (Westside City Resorts World Manila)</a> — 마닐라 엔터테인먼트 시티 차세대 초특급 복합 리조트 웨스트사이드시티 리조트(Westside City) VIP 프리룸·살롱·공항 픽업 공식 안내를 확인하세요.</li>
             <li><a href="https://oasis46.com/resorts/clark-hann/" style="color:#30308A;font-weight:700;">클락 한 카지노 리조트 (Hann Casino Resort Clark)</a> — 필리핀 클락 자유경제구역 대표 5성급 복합 리조트 한 카지노(Hann Casino Resort) 스위소텔·메리어트 직결 객실, VIP 살롱 및 골프 투어 연계 혜택을 안내합니다.</li>
           </ul>
           <nav aria-label="주요 서비스 링크" style="margin-top:16px;display:flex;flex-wrap:wrap;gap:14px;font-size:14px;font-weight:700;">
@@ -1111,12 +306,12 @@
         <section>
           <h2 style="font-size:20px;font-weight:700;margin:0 0 16px;color:#0f172a;">커뮤니티 매거진 및 VIP 프로모션 안내 (45건)</h2>
           <article style="margin-bottom:20px;">
-            <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/oasis-november-new-member-full-package-promotion/" style="color:#30308A;">[11월] 신규회원 프로모션!! 풀패키지 혜택 지원!!</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">오아시스 11월 프로모션 - 오아시스 11월 프로모션: 마닐라 5성급 호텔 프리룸 3박 혜택! ✈️ 오아시스 11월 마지막 이벤트! 신규 고객 풀패키지 쏜다! 이제 곧 크리스마스가 다가 옵니다. 마닐라는 벌써부터 크리스마스 느낌이 물씬 풍깁니다 오아시스에 처음 오시는 분들을 위해 몸만 오셔도 되는 완벽한 혜택을 준비했습니다. ■ 11월 신규 회원 한정 혜택</p>
+            <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/oasis-november-new-member-full-package-promotion/" style="color:#30308A;">[11월] 신규회원 프로모션! 풀패키지 혜택 지원!</a></h3>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">오아시스 11월 프로모션: 마닐라 5성급 호텔 프리룸 3박 혜택! ✈️ 오아시스 11월 마지막 이벤트! 신규 고객 풀패키지 쏜다! 이제 곧 크리스마스가 다가 옵니다. 마닐라는 벌써부터 크리스마스 느낌이 물씬 풍깁니다 오아시스에 처음 오시는 분들을 위해 몸만 오셔도 되는 완벽한 혜택을 준비했습니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-oasis-agency-difference-simultaneous-care/" style="color:#30308A;">마닐라 오아시스 에이전시, 도대체 뭐가 달라?</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">필리핀 마닐라 오아시스 에이전시가 다른 에이전시들과의 다른 차별점을 낱낱이 분석해보겠습니다 - 안녕하세요! 반갑습니다. 오아시스 에이전시에서 마케팅과 한국 케어를 맡고 있는 오아시스 전담 매니저입니다. 오늘은 저희 오아시스 에이전시에 대해 진심을 담아 이야기해 보려고 합니다. 필리핀에 수많은 에이전시가 있는데, 왜 많은 VIP 고객님들께서 오아시스를 꾸준히</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">필리핀 마닐라 오아시스 에이전시가 다른 에이전시들과의 다른 차별점을 낱낱이 분석해보겠습니다 안녕하세요! 반갑습니다. 오아시스 에이전시에서 마케팅과 한국 케어를 맡고 있는 오아시스 전담 매니저입니다. 오늘은 저희 오아시스 에이전시에 대해 진심을 담아 이야기해 보려고 합니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/oasis-returning-vip-suite-2-nights-promotion/" style="color:#30308A;">오아시스 10~11월 기존 이용회원 스위트룸 2박 프로모션</a></h3>
@@ -1127,16 +322,16 @@
             <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">필리핀 마닐라 여행 또는 리조트 호캉스 중 심야 시간대 외식은 치안, 이동 동선, 음식의 위생과 입맛 적합성이라는 세 가지 변수를 동시에 고려해야 합니다. 시티오브드림즈 마닐라(City of Dreams Manila) 2층에 자리한 한식 퓨전 스포츠바 모던테이블 082</p>
           </article>
           <article style="margin-bottom:20px;">
-            <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-casino-agency-complete-guide-resort-airport-rates/" style="color:#30308A;">마닐라 에이전시 완벽 가이드: 패키지와의 차이부터 리조트·공항·요금·차이</a></h3>
+            <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-casino-agency-complete-guide-resort-airport-rates/" style="color:#30308A;">마닐라 에이전시 완벽 가이드: 패키지와의 차이부터 리조트·공항·요금까지</a></h3>
             <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">마닐라 리조트 자유여행을 준비하다 보면 &#39;마닐라 에이전시&#39;라는 용어를 자주 접하게 됩니다. 하지만 일반 여행사의 패키지 상품과 구체적으로 무엇이 다른지, 공항 이동과 객실 요금 체계는 어떻게 작동하는지</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/city-of-dreams-manila-jing-ting-chinese-restaurant-menu/" style="color:#30308A;">마닐라 COD 호텔 맛집 정통 중식당 ‘징팅(Jing Ting)’ : 메뉴&amp;가격</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">티오브드림즈 리조트 2층에 자리한 징팅(Jing Ting, 京亭)은 북경 스타일의 정통 중식을 기반으로 시각적 라이브 요소와 체계적인 가격 정책을 결합한 대표적인 마닐라 중식당 추천 공간</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">시티오브드림즈 리조트 2층에 자리한 징팅(Jing Ting, 京亭)은 북경 스타일의 정통 중식을 기반으로 시각적 라이브 요소와 체계적인 가격 정책을 결합한 대표적인 마닐라 중식당 추천 공간</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/newport-world-marriott-afc-mma-vip-ticket-promotion/" style="color:#30308A;">마닐라 뉴포트월드 메리어트 : AFC MMA경기 프로모션</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">오아시스 에이전시에서 특별히 제공되는 대한민국의 전통있는 MMA단체 AFC의 마닐라 경기의 티켓을 제공하는 프로모션이 진행됩니다.</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">오아시스 에이전시에서 특별히 제공되는 대한민국의 전통있는 MMA단체 AFC의 마닐라 경기의 티켓을 제공하는 프로모션이 진행됩니다. 한국의 전통있는 MMA 격투기 단체 AFC가 베트남에 이어 마닐라에 진출 하였습니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/okada-manila-disney-party-with-magic-holiday-guide/" style="color:#30308A;">연말 마닐라 투어의 정점: 오카다 마닐라가 선보이는 &#39;Party With Magic&#39;</a></h3>
@@ -1144,7 +339,7 @@
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/sheraton-manila-bay-malate-luxury-basecamp-guide/" style="color:#30308A;">마닐라 말라떼 유흥의 중심에서 5성급의 품격을 누리다: 쉐라톤 마닐라 베이 호텔</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">jtv,ktv,로컬맛집이 밀집한 말라떼 한복판에 자리 잡은 5성급 호텔 쉐라톤 마닐라베이를 통한 최적의 베이스캠프 전략</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">jtv,ktv,로컬맛집이 밀집한 말라떼 한복판에 자리 잡은 5성급 호텔 쉐라톤 마닐라베이를 통한 최적의 베이스캠프 전략 핵심 요약 필리핀 마닐라의 구도심인 &#39;말라떼(Malate)&#39; 지역은 오랫동안 수많은 여행객과 비즈니스 출장객들의 나이트라이프(Nightlife)를 책임져 온 핵심 엔터테인먼트 상권입니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/city-of-dreams-manila-hidemasa-fine-japanese-dining/" style="color:#30308A;">마닐라 COD(시티오브드림) 카지노호텔에서 즐기는 하이엔드 일식: 히데마사</a></h3>
@@ -1152,10 +347,10 @@
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-okada-cod-christmas-big-tree-photo-spot/" style="color:#30308A;">11월부터 시작되는 마닐라 카지노호텔 (오카다,COD)의 크리스마스 빅트리 포토존</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">마닐라의 크리스마스를 즐기는 스마트한 방법. 오카다, COD카지노 호텔의 크리스마스 빅트리 포토존 소개 - 핵심 요약 가톨릭 국가인 필리핀은 매년 9월부터 이듬해 1월까지 이어지는 이른바 &#39;버 먼스(Ber Months)&#39;라는 세계에서 가장 길고 성대한 크리스마스 시즌을 기념합니다. 이러한 국가적 문화는 글로벌 자본이 집약된 마닐라 파라냐케(Parañaque</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">마닐라의 크리스마스를 즐기는 스마트한 방법. 오카다, COD카지노 호텔의 크리스마스 빅트리 포토존 소개 핵심 요약 가톨릭 국가인 필리핀은 매년 9월부터 이듬해 1월까지 이어지는 이른바 &#39;버 먼스(Ber Months)&#39;라는 세계에서 가장 길고 성대한 크리스마스 시즌을 기념합니다.</p>
           </article>
           <article style="margin-bottom:20px;">
-            <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-tomas-morato-holiday-food-bazaar-night-market/" style="color:#30308A;">마닐라 심야 야시장: 토마스 모라토 &#39;홀리데이 푸드 바자</a></h3>
+            <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-tomas-morato-holiday-food-bazaar-night-market/" style="color:#30308A;">마닐라 심야 야시장: 토마스 모라토 &#39;홀리데이 푸드 바자&#39;</a></h3>
             <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">연말 홀리데이 시즌, 마닐라 최대의 미식 상권으로 불리는 토마스 모라토 애비뉴 일대에서 한시적으로 운영되는 &#39;홀리데이 푸드 야시장(Holiday Food Bazaar)&#39;</p>
           </article>
           <article style="margin-bottom:20px;">
@@ -1168,7 +363,7 @@
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/cebu-nustar-resort-casino-luxury-gaming-guide/" style="color:#30308A;">세부 누스타 카지노 리조트: 휴양과 하이엔드 게이밍의 결합</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">필리핀 세부의 누스타 리조트앤 카지노 복합 리조트는 마카오나 싱가포르에 필적하는 하이엔드 복합리조트 시대로 진입했습니다</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">필리핀 세부의 누스타 리조트앤 카지노 복합 리조트는 마카오나 싱가포르에 필적하는 하이엔드 복합리조트 시대로 진입했습니다 핵심 요약 필리핀 세부(Cebu)는 오랫동안 가족 단위 휴양지나 해양 액티비티의 메카로 인식되어 왔습니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/city-of-dreams-manila-wolfgang-steakhouse-guide/" style="color:#30308A;">뉴욕 정통 스테이크하우스의 품격을 마닐라에서: 울프강 스테이크하우스</a></h3>
@@ -1180,7 +375,7 @@
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/newport-world-hotel-okura-manila-tokyo-luxury-guide/" style="color:#30308A;">마닐라 공항에서 걸어서 도쿄감성 그대로: 뉴포트월드 &#39;오쿠라호텔&#39;</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">&#39;호텔 오쿠라 마닐라(Hotel Okura Manila)&#39;는 독보적인 고요함과 정갈함을 무기로 차별화된 5성급 호스피탈리티를 선보입니다</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">&#39;호텔 오쿠라 마닐라(Hotel Okura Manila)&#39;는 독보적인 고요함과 정갈함을 무기로 차별화된 5성급 호스피탈리티를 선보입니다 핵심 요약 필리핀 마닐라 니노이 아키노 국제공항(NAIA) 제3터미널 맞은편에 위치한 뉴포트월드 리조트(Newport World Resorts)는 비즈니스와 레저를 아우르는 거대한</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-malate-izakaya-chamchi-late-night-dining/" style="color:#30308A;">마닐라 말라떼의 심야를 밝히는 하이엔드 미식 공간: &#39;이자카야 참치&#39;</a></h3>
@@ -1188,31 +383,31 @@
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/newport-world-marriott-manila-airport-5min-guide/" style="color:#30308A;">공항에서 걸어서 5분에 만나는 5성급 카지노호텔: 뉴포트월드 메리어트 마닐라</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">마닐라 공항 3터미널과 브릿지 되어 걸어서 5분만에 갈수 있는 뉴포트월드 메리어트 마닐라 카지노 호텔을 소개합니다.</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">마닐라 공항 3터미널과 브릿지 되어 걸어서 5분만에 갈수 있는 뉴포트월드 메리어트 마닐라 카지노 호텔을 소개합니다. 핵심 요약 글로벌 호텔 체인인 메리어트(Marriott) 브랜드가 보장하는 일관된 퀄리티는 낯선 타지에서 방문객에게 가장 강력한 신뢰를 제공합니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/solaire-resort-manila-room-types-bay-sky-tower-guide/" style="color:#30308A;">마닐라 솔레어 카지노 호텔: 공식 룸타입 스펙 및 인프라 비교</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">마닐라의 대표 카지노호텔 엔터테인먼트 시티의 솔레어 카지노 리조트의 베이타워와 스카이타워의 비교, 룸타임별 선택지 제공</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">마닐라의 대표 카지노호텔 엔터테인먼트 시티의 솔레어 카지노 리조트의 베이타워와 스카이타워의 비교, 룸타임별 선택지 제공 핵심 요약 마닐라 엔터테인먼트 시티를 대표하는 최고급 복합 리조트인 솔레어 리조트 앤 카지노(Solaire Resort &amp; Casino) 는 투숙객의 다양한 니즈를 충족시키기 위해 두 개의 상징적인</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-jtv-vs-ktv-comparison-pricing-guide/" style="color:#30308A;">필리핀 마닐라 JTV vs KTV 비교와 요금 체계 완벽분석</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">필리핀 마닐라의 JTV와 KTV의 명칭의 유래와 두 시스템의 비교분석, 요금 체계까지 완벽분석 하였습니다. - 핵심 요약 마닐라 말라떼(Malate) 지역의 나이트라이프를 처음 접하는 비즈니스 출장객이나 여행객들이 가장 크게 겪는 혼란은 &#39;업소의 명칭과 실제 운영 시스템의 불일치&#39;에서 비롯됩니다. 간판에는 JTV, KTV, Music Lounge가 혼재되어</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">필리핀 마닐라의 JTV와 KTV의 명칭의 유래와 두 시스템의 비교분석, 요금 체계까지 완벽분석 하였습니다. 핵심 요약 마닐라 말라떼(Malate) 지역의 나이트라이프를 처음 접하는 비즈니스 출장객이나 여행객들이 가장 크게 겪는 혼란은 &#39;업소의 명칭과 실제 운영 시스템의 불일치&#39;에서 비롯됩니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/okada-manila-deluxe-room-vs-junior-suite-comparison/" style="color:#30308A;">마닐라 오카다 카지노호텔: 디럭스룸 VS 주니어 스위트 완벽비교!</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">오카다 마닐라의 디럭스룸과 주니어 스위트룸을 비교해보았습니다. 상황과 인원에 따른 선택방법을 제안 합니다 - 핵심 요약 마닐라 엔터테인먼트 시티의 랜드마크인 오카다 마닐라(Okada Manila) 는 글로벌 5성급 호텔의 객실 스탠다드를 완전히 재정의한 복합 리조트입니다. 일반적인 특급 호텔의 기본 객실이 35~40㎡(약 10~12평) 수준에 머무는 반면,</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">오카다 마닐라의 디럭스룸과 주니어 스위트룸을 비교해보았습니다. 상황과 인원에 따른 선택방법을 제안 합니다 핵심 요약 마닐라 엔터테인먼트 시티의 랜드마크인 오카다 마닐라(Okada Manila) 는 글로벌 5성급 호텔의 객실 스탠다드를 완전히 재정의한 복합 리조트입니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/westside-city-resort-manila-2026-opening-preview/" style="color:#30308A;">2026년 오픈 최고급 마닐라 카지노 호텔 : 웨스트사이드 시티 리조트</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">필리핀 마닐라에 새롭게 오픈할 최고급 카지노호텔 웨스타사이드 시티리조트에 대한 정보를 파헤쳐 보겠습니다 - 핵심 요약 필리핀 마닐라 엔터테인먼트 시티(Entertainment City)에 새로운 지각 변동이 예고되고 있습니다. 총 12억 5천만 달러(약 1조 7천억 원)라는 천문학적인 자본이 투입된 &#39;웨스트사이드 시티(Westside City)&#39; 복합 리조</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">필리핀 마닐라에 새롭게 오픈할 최고급 카지노호텔 웨스타사이드 시티리조트에 대한 정보를 파헤쳐 보겠습니다 핵심 요약 필리핀 마닐라 엔터테인먼트 시티(Entertainment City)에 새로운 지각 변동이 예고되고 있습니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/hilton-manila-newport-world-oktoberfest-vip-ticket/" style="color:#30308A;">10월 28일~31일 힐튼 마닐라 (옥토버페스트 티켓 제공)</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">힐튼 마닐라 옥토버페스트 티켓 제공 프로모션 - 마닐라 공항 3터미널과 연결되어 있는 뉴포트월드 힐튼 마닐라에서 10월 28일~31일 4일간 옥토버페스트 행사가 진행됩니다. 저녁 6시부터 진행되는 디너행사로 무제한 맥주와 무제한 음식이 제공되는 행사 입니다 오아시스 에이전시에서는 고객님들을 위해 선착순 3팀께 1팀당 2매의 티켓을 제공해 드립니다. 가격이 </p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">힐튼 마닐라 옥토버페스트 티켓 제공 프로모션 마닐라 공항 3터미널과 연결되어 있는 뉴포트월드 힐튼 마닐라에서 10월 28일~31일 4일간 옥토버페스트 행사가 진행됩니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/okada-manila-world-top-10-integrated-resort-guide/" style="color:#30308A;">마닐라 카지노호텔의 수준을 넘어선 세계10대 규모의 리조트: &#39;오카다 마닐라&#39;</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">세계 10대 규모의 카지노부터 시작하여 A-Z까지 모든것이 가능한 복합리조트 오카다 마닐라 총정리 - 핵심 요약 글로벌 호스피탈리티 산업에서 &#39;복합 리조트(Integrated Resort, IR)&#39;는 호텔, 카지노, 엔터테인먼트, 미식, 쇼핑 등 하이엔드 라이프스타일의 모든 요소를 하나의 생태계 안에서 제공하는 정점의 비즈니스 모델입니다. 필리핀 마닐라 엔</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">세계 10대 규모의 카지노부터 시작하여 A-Z까지 모든것이 가능한 복합리조트 오카다 마닐라 총정리 핵심 요약 글로벌 호스피탈리티 산업에서 &#39;복합 리조트(Integrated Resort, IR)&#39;는 호텔, 카지노, 엔터테인먼트, 미식, 쇼핑 등 하이엔드 라이프스타일의 모든 요소를 하나의 생태계 안에서 제공하는 정점의</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-orienta-spa-sm-kenko-luxury-wellness-guide/" style="color:#30308A;">마닐라 럭셔리 마사지의 표본: 오리엔타 스파 - SM 켄코 스파</a></h3>
@@ -1220,19 +415,19 @@
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-safety-guide-pasay-bgc-makati-infrastructure/" style="color:#30308A;">한국 수준의 치안 인프라: 마닐라 3대 도시(파사이·BGC·마카티)</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">한국만큼 안전한 마닐라의 3대 도시 - 핵심 요약 &#39;필리핀 마닐라&#39;라는 단어가 주는 막연한 치안에 대한 우려는 도시 전체를 일반화한 결과에서 기인합니다. 실제 메트로 마닐라의 경제, 비즈니스, 프리미엄 호스피탈리티를 견인하는 3대 핵심 구역인 BGC(보니파시오 글로벌 시티), 마카티(Makati), 파사이(Pasay) 는 철저한 민간 자본과 고도화된 도시 </p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">한국만큼 안전한 마닐라의 3대 도시 핵심 요약 &#39;필리핀 마닐라&#39;라는 단어가 주는 막연한 치안에 대한 우려는 도시 전체를 일반화한 결과에서 기인합니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-shabu-khan-unlimited-shabu-guide/" style="color:#30308A;">가성비와 퀄리티 만족 무한리필 샤브샤브: 샤브칸(SHABU KHAN)</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">한국인들에게 인기 좋은 무한리필 샤브샤브 샤브칸 - 핵심 요약 필리핀 마닐라는 다채로운 미식의 도시이지만, 여행의 피로가 누적될수록 든든하고 속 편한 국물 요리나 한식이 그리워지는 순간이 반드시 찾아옵니다. 이때 가장 완벽한 대안으로 떠오르는 곳이 바로 무한리필 샤브샤브 전문점 &#39;샤브칸(SHABU KHAN)&#39;입니다. 본 아티클에서는 마닐라 여행객과 현지 교</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">한국인들에게 인기 좋은 무한리필 샤브샤브 샤브칸 핵심 요약 필리핀 마닐라는 다채로운 미식의 도시이지만, 여행의 피로가 누적될수록 든든하고 속 편한 국물 요리나 한식이 그리워지는 순간이 반드시 찾아옵니다. 이때 가장 완벽한 대안으로 떠오르는 곳이 바로 무한리필 샤브샤브 전문점 &#39;샤브칸(SHABU KHAN)&#39;입니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-makati-filling-station-retro-dining-hotplace/" style="color:#30308A;">마닐라 최고의 인스타그래머블 핫플:  이색 레트로 다이닝 &#39;필링스테이션&#39;</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">마닐라 젠지들이 사랑하는 최고의 스팟, 필링스테이션 - 핵심 요약 필리핀 마닐라의 비즈니스 중심지 마카티(Makati), 그중에서도 가장 트렌디한 나이트라이프의 성지로 꼽히는 팝라시온(Poblacion) 구역에는 전 세계 여행객들의 발길이 끊이지 않는 독보적인 테마 레스토랑이 있습니다. 바로 1950년대 미국 다이너(Diner)의 감성을 200% 재현해 낸</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">마닐라 젠지들이 사랑하는 최고의 스팟, 필링스테이션 핵심 요약 필리핀 마닐라의 비즈니스 중심지 마카티(Makati), 그중에서도 가장 트렌디한 나이트라이프의 성지로 꼽히는 팝라시온(Poblacion) 구역에는 전 세계 여행객들의 발길이 끊이지 않는 독보적인 테마 레스토랑이 있습니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/city-of-dreams-manila-pool-comparison-nuwa-nobu-hyatt/" style="color:#30308A;">마닐라 시티오브드림 COD 카지노 호텔 수영장 비교: 누와, 노부, 하얏트</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">시티오브드림(COD) 누와, 노부, 하얏트 취향별 수영장 비교 분석 - 필리핀 마닐라 엔터테인먼트 시티에 위치한 시티오브드림(COD)은 서로 다른 매력의 3개 호텔 브랜드가 모여 있는 복합 리조트입니다. 누와(Nüwa), 노부(Nobu), 하얏트 리젠시(Hyatt Regency)는 각 호텔의 콘셉트만큼이나 수영장의 분위기와 타겟층도 명확히 다릅니다. 어떤 </p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">시티오브드림(COD) 누와, 노부, 하얏트 취향별 수영장 비교 분석 필리핀 마닐라 엔터테인먼트 시티에 위치한 시티오브드림(COD)은 서로 다른 매력의 3개 호텔 브랜드가 모여 있는 복합 리조트입니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-casino-agent-vs-agency-comparison/" style="color:#30308A;">마닐라 카지노 에이전트 VS 에이전시 뭐가 다를까?</a></h3>
@@ -1240,51 +435,51 @@
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/okada-manila-sunmi-vip-concert-oasis-allocation/" style="color:#30308A;">오카다 &#39;선미&#39; VIP전용 콘서트: 오아시스 에이전시 한정 수량 배정</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">오카다 선미 VIP콘서트 오아시스 한정수량 배정 - 오카다 마닐라의 상징적인 실내 돔 클럽 &#39;코브 마닐라(Cove Manila)&#39;에서 중추절 기념 특별 콘서트 &#39;GOLDEN MOON MELODIES&#39;가 열립니다. ​ K-POP 아티스트 선미(SUNMI) 의 단독 라이브 무대와 함께 Mitoy Yonting and The Draybers의 특별 합동 공연이 </p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">오카다 선미 VIP콘서트 오아시스 한정수량 배정 오카다 마닐라의 상징적인 실내 돔 클럽 &#39;코브 마닐라(Cove Manila)&#39;에서 중추절 기념 특별 콘서트 &#39;GOLDEN MOON MELODIES&#39;가 열립니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-verified-spa-massage-safe-booking-guide/" style="color:#30308A;">검증된 마사지샵 구별법 및 안전 예약 전략</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">필리핀에서 가장 마사지 잘 받는법 - 핵심 요약 필리핀 마닐라 여행 중 스파 및 마사지 체험은 한국 대비 합리적인 가격과 높은 서비스 퀄리티로 인해 모든 여행객의 필수 코스로 꼽힙니다. 그러나 현지 정보가 부족한 상태에서 무분별한 호객행위나 비정상적으로 저렴한 가격에 현혹되어 무허가 업장을 방문할 경우, 금전적 손실(바가지요금)은 물론 신체적 피해와 귀중품</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">필리핀에서 가장 마사지 잘 받는법 핵심 요약 필리핀 마닐라 여행 중 스파 및 마사지 체험은 한국 대비 합리적인 가격과 높은 서비스 퀄리티로 인해 모든 여행객의 필수 코스로 꼽힙니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/cod-manila-new-member-extra-3-nights-free-room-promotion/" style="color:#30308A;">[10월] COD 신규회원 추가 3박 프리룸 프로모션</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">기존 프리룸 + 추가 프리룸 3박이 제공되는 혜택 - ✈️ 오아시스 10월 COD 신규회원 추가 혜택 10월 오아시스를 이용해주시는 고객님들 중 COD 시티오브드림을 처음 방문하시는 회원님을 대상으로 기존 프리룸 혜택에 추가로 3박을 프리룸으로 제공하는 프로모션을 진행합니다. 기존 프리룸과 함께 추가로 제공이 되기 때문에 엄청난 혜택이라고 볼 수 있습니다.</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">기존 프리룸 + 추가 프리룸 3박이 제공되는 혜택 ✈️ 오아시스 10월 COD 신규회원 추가 혜택 10월 오아시스를 이용해주시는 고객님들 중 COD 시티오브드림을 처음 방문하시는 회원님을 대상으로 기존 프리룸 혜택에 추가로 3박을 프리룸으로 제공하는 프로모션을 진행합니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/why-manila-casino-agency-cost-benefits-guide/" style="color:#30308A;">필리핀 마닐라 카지노 에이전시 왜 필요해? 실제 비용혜택 정리</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">핵심 요약: 여행하는 동안 손만 까닥 하셔도 됩니다. 시간과 비용을 40% 이상 절감합니다. - 핵심 요약 필리핀 마닐라는 한국에서 항공편으로 약 4시간이면 도달할 수 있는 지리적 이점이 뛰어난 여행지이지만, 현지의 악명 높은 교통 체증과 복잡한 인프라로 인해 일반 자유여행 시 예상치 못한 심각한 일정 지연과 피로도가 발생합니다. 단순한 개별 예약 방식 대</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">핵심 요약: 여행하는 동안 손만 까닥 하셔도 됩니다. 시간과 비용을 40% 이상 절감합니다. 핵심 요약 필리핀 마닐라는 한국에서 항공편으로 약 4시간이면 도달할 수 있는 지리적 이점이 뛰어난 여행지이지만, 현지의 악명 높은 교통 체증과 복잡한 인프라로 인해 일반 자유여행 시 예상치 못한 심각한 일정 지연과 피로도가</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/airfare-fuel-surcharge-manila-free-flight-ticket-guide/" style="color:#30308A;">유류할증료 두달연속 인상! 필리핀 마닐라 무료항공권 혜택 노려야 하는 이유</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">국제유가상승으로 인한 유류할증료 인상. 무료항공권이 절실한 때! - 올가을, 겨울 해외여행을 계획하고 계신다면 항공권 예매를 서두르셔야겠습니다. 국제유가 고공행진의 여파로 10월 국제선 항공권 유류할증료가 두 달 연속 인상됩니다. 게다가 연말 11월,12월, 1월까지 전쟁이 계속되고 있는 현시점 추가 인상도 불가피 해보입니다 유류할증료는 항공권 가격에 직접</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">국제유가상승으로 인한 유류할증료 인상. 무료항공권이 절실한 때! 올가을, 겨울 해외여행을 계획하고 계신다면 항공권 예매를 서두르셔야겠습니다. 국제유가 고공행진의 여파로 10월 국제선 항공권 유류할증료가 두 달 연속 인상됩니다.</p>
           </article>
           <article style="margin-bottom:20px;">
-            <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-5-star-hotel-3-nights-free-room-new-member-event/" style="color:#30308A;">9월 신규회원대상 이벤트!! 마닐라 5성급호텔 프리룸 3박</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">오아시스 9월프로모션 마닐라 5성급호텔 프리룸3박 혜택 - 신규고객 풀패키지 쏜다! - 9월 신규회원대상 이벤트!! 마닐라 5성급호텔 프리룸 3박 오아시스 9월 프로모션: 마닐라 5성급 호텔 프리룸 3박 혜택! ✈️ 오아시스 9월 마지막 이벤트! 신규 고객 풀패키지 쏜다! 추석 연휴 및 가을 여행, 아직 고민 중이신가요? 오아시스에 처음 오시는 분들을 위해</p>
+            <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-5-star-hotel-3-nights-free-room-new-member-event/" style="color:#30308A;">9월 신규회원대상 이벤트! 마닐라 5성급호텔 프리룸 3박</a></h3>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">오아시스 9월프로모션 마닐라 5성급호텔 프리룸3박 혜택 - 신규고객 풀패키지 쏜다! 9월 신규회원대상 이벤트! 마닐라 5성급호텔 프리룸 3박 오아시스 9월 프로모션: 마닐라 5성급 호텔 프리룸 3박 혜택! ✈️ 오아시스 9월 마지막 이벤트! 신규 고객 풀패키지 쏜다! 추석 연휴 및 가을 여행, 아직 고민 중이신가요?</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-top-4-casino-resorts-okada-cod-solaire-comparison/" style="color:#30308A;">마닐라 카지노 4대호텔 오카다,COD,솔레어 완벽 비교 가이드</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">마닐라 4대 카지노 리조트(솔레어, 오카다, 시오디, 뉴포트) 완벽한 비교 가이드를 준비했습니다 - 핵심 요약 아시아 프리미엄 게이밍 시장의 중심축이 필리핀 마닐라로 이동하고 있습니다. 마닐라의 복합 리조트(Integrated Resorts)들은 단순히 규모를 키우는 것을 넘어, 각기 다른 타깃층과 명확한 서비스 철학을 바탕으로 독자적인 생태계를 구축했습니</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">마닐라 4대 카지노 리조트(솔레어, 오카다, 시오디, 뉴포트) 완벽한 비교 가이드를 준비했습니다 핵심 요약 아시아 프리미엄 게이밍 시장의 중심축이 필리핀 마닐라로 이동하고 있습니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/philippine-peso-7-year-low-best-time-to-travel-manila/" style="color:#30308A;">페소환율 7년만의 최저기록 지금이 여행 최적기!</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">7년만의 페소 환율 최저기록 - 구매력 극대화와 필리핀 여행 최적기 분석. - 핵심 요약 최근 원·페소 환율이 7년 만에 최저점을 돌파하며 필리핀 여행 시장에 전례 없는 경제적 기회가 열렸습니다. 글로벌 인플레이션으로 인해 전 세계적인 여행 경비가 상승하는 추세 속에서, 필리핀 페소화의 약세는 한국 여행객들에게 &#39;구매력 극대화(Purchasing Power</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">7년만의 페소 환율 최저기록 - 구매력 극대화와 필리핀 여행 최적기 분석. 핵심 요약 최근 원·페소 환율이 7년 만에 최저점을 돌파하며 필리핀 여행 시장에 전례 없는 경제적 기회가 열렸습니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/philippines-smoking-ban-eo26-traveler-safety-guide/" style="color:#30308A;">필리핀 여행주의! 금연법 강력처벌! 대처 가이드</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">필리핀 금연법 여행자도 강력처벌! 공공장소 흡연 규정 및 안전 대처 가이드. - 핵심 요약 필리핀은 동남아시아에서 가장 강력한 국가 단위의 금연 정책(행정명령 제26호, EO 26)을 시행하고 있는 국가입니다. 특히 외국인 관광객에 대한 예외가 전혀 없으며, 공공장소 흡연 적발 시 현장 벌금 부과는 물론 불응 시 구금까지 이어질 수 있습니다. 최근에는 전자</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">필리핀 금연법 여행자도 강력처벌! 공공장소 흡연 규정 및 안전 대처 가이드. 핵심 요약 필리핀은 동남아시아에서 가장 강력한 국가 단위의 금연 정책(행정명령 제26호, EO 26)을 시행하고 있는 국가입니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/oasis-returning-member-okada-suite-3-nights-free-promotion/" style="color:#30308A;">2026 9월 기존 회원 대상, 스위트룸 3박 무료 특별 프로모션</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">사전 예약 고객 대상 마닐라 대표 5성급 리조트 오카다 마닐라 오션뷰 스위트룸 2박 무료 지원 및 웰컴 다이닝 크레딧 이벤트.</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">사전 예약 고객 대상 마닐라 대표 5성급 리조트 오카다 마닐라 오션뷰 스위트룸 2박 무료 지원 및 웰컴 다이닝 크레딧 이벤트. 오아시스 공식 에이전트에서 2026년 가을 시즌을 맞이하여 마닐라 메이저 카지노 방문 고객님들을 위한 한정 특별 프로모션을 진행합니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/clark-hann-casino-resort-new-vip-private-salon-guide/" style="color:#30308A;">클락 한 카지노 리조트 신규 VIP 프라이빗 살롱 확장 오픈</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">클락 최고의 5성급 한 카지노에 최신식 프라이빗 VIP 전용 테이블과 한국인 전용 VIP 라운지가 확장 오픈하였습니다.</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">클락 최고의 5성급 한 카지노에 최신식 프라이빗 VIP 전용 테이블과 한국인 전용 VIP 라운지가 확장 오픈하였습니다. 핵심 요약 필리핀 클락(Clark) 경제특구가 마닐라 엔터테인먼트 시티에 버금가는 하이엔드 게이밍 및 호스피탈리티의 중심지로 급부상하고 있습니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/manila-bgc-fine-dining-rooftop-lounge-best-5/" style="color:#30308A;">마닐라 BGC 하이엔드 다이닝 &amp; 루프탑 라운지 BEST 5</a></h3>
-            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">필리핀의 맨해튼이라 불리는 BGC 보니파시오의 최상급 스테이크하우스, 미슐랭 파인다이닝, 야경 루프탑 바 가이드.</p>
+            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">필리핀의 맨해튼이라 불리는 BGC 보니파시오의 최상급 스테이크하우스, 미슐랭 파인다이닝, 야경 루프탑 바 가이드. 핵심 요약 필리핀의 금융 및 비즈니스 중심지인 보니파시오 글로벌 시티(BGC)는 글로벌 스탠다드에 부합하는 최고급 호스피탈리티와 미식 문화가 집약된 구역입니다.</p>
           </article>
           <article style="margin-bottom:20px;">
             <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="https://oasis46.com/magazine/newport-world-cod-rolling-1-5-flight-voucher-promotion/" style="color:#30308A;">2026 뉴포트 월드 &amp; 마닐라 COD 카지노 롤링 1.5% 및 항공권 바우처 특별 프로모션</a></h3>
@@ -1311,7 +506,7 @@
             <li><a href="https://oasis46.com/resorts/solaire/" style="color:#30308A;">솔레어 리조트 VIP 가이드</a></li>
             <li><a href="https://oasis46.com/resorts/city-of-dreams/" style="color:#30308A;">시티오브드림즈 마닐라 VIP 가이드</a></li>
             <li><a href="https://oasis46.com/resorts/newport-world/" style="color:#30308A;">뉴포트월드 리조트 VIP 가이드</a></li>
-            <li><a href="https://oasis46.com/resorts/westside-city/" style="color:#30308A;">웨스트사이트시티 리조트 VIP 가이드</a></li>
+            <li><a href="https://oasis46.com/resorts/westside-city/" style="color:#30308A;">웨스트사이드시티 리조트 VIP 가이드</a></li>
           </ul>
           <h3 style="font-size:15px;font-weight:700;margin:0 0 8px;color:#0f172a;">서비스 메뉴 및 공식 문의</h3>
           <ul style="margin:0;padding-left:18px;line-height:1.8;font-size:14px;">

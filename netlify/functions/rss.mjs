@@ -2,20 +2,14 @@ import {
   SITE_URL,
   BRAND_NAME,
   EDITORIAL_TEAM_NAME,
+  decodeHtmlEntities,
+  escapeXml,
   getPostSlug,
   normalizeEditorialCopy,
 } from '../../src/utils/seoCore.js';
 
 const PROJECT_ID = 'bold-course-v8chg';
 const DATABASE_ID = 'app-database';
-
-const escapeXml = (str = '') =>
-  String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
 
 const cleanText = (text = '') =>
   normalizeEditorialCopy(
@@ -70,6 +64,7 @@ async function fetchAllPosts() {
     params.append('mask.fieldPaths', 'category');
     params.append('mask.fieldPaths', 'author');
     params.append('mask.fieldPaths', 'isDeleted');
+    params.append('mask.fieldPaths', 'isExpired');
     params.append('mask.fieldPaths', 'createdAt');
     params.append('mask.fieldPaths', 'isPinned');
     if (pageToken) {
@@ -88,16 +83,17 @@ async function fetchAllPosts() {
         const id = String(doc.name || '').split('/').pop() || '';
         const fields = doc.fields || {};
         const slug = getFieldValue(fields.slug) || '';
-        const title = getFieldValue(fields.title) || '';
+        const title = normalizeEditorialCopy(getFieldValue(fields.title) || '');
         const summary = getFieldValue(fields.summary) || '';
         const content = getFieldValue(fields.content) || '';
         const date = getFieldValue(fields.date) || '';
         const category = getFieldValue(fields.category) || '매거진';
         const isDeleted = Boolean(getFieldValue(fields.isDeleted));
+        const isExpired = Boolean(getFieldValue(fields.isExpired));
         const isPinned = Boolean(getFieldValue(fields.isPinned));
         const createdAt = Number(getFieldValue(fields.createdAt) || 0);
 
-        if (!id || isDeleted || category === '공지사항' || id.startsWith('notice-')) {
+        if (!id || isDeleted || isExpired || category === '공지사항' || id.startsWith('notice-')) {
           continue;
         }
 

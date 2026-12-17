@@ -718,13 +718,13 @@ export const initialPosts: PostItem[] = [
     "thumbnail": "/images/posts/post_0_thumb.webp",
     "category": "프로모션",
     "createdAt": 1789662207521,
-    "content": "<p class=\"leading-relaxed text-slate-800\"><font size=\"5\"><strong class=\"font-bold text-slate-900\">9월 신규회원대상 이벤트!! 마닐라 5성급호텔 프리룸 3박</strong></font></p><p><p>[사진1]</p><p>오아시스 9월 프로모션: 마닐라 5성급 호텔 프리룸 3박 혜택!</p></p><p class=\"leading-relaxed text-slate-800\">✈️ 오아시스 9월 마지막 이벤트! 신규 고객 풀패키지 쏜다!</p><p><br></p><p class=\"leading-relaxed text-slate-800\">추석 연휴 및 가을 여행, 아직 고민 중이신가요?<br>오아시스에 처음 오시는 분들을 위해 몸만 오셔도 되는 완벽한 혜택을 준비했습니다.</p><p><br></p><p class=\"leading-relaxed text-slate-800\"><font size=\"4\"><strong class=\"font-bold text-slate-900\">■ 9월 신규 회원 한정 혜택</strong></font></p><ul class=\"list-disc ml-5 my-1 text-slate-800 space-y-0.5\"><li><strong class=\"font-bold text-slate-900\">기간</strong>: 2026년 9월 한정</li><li><strong class=\"font-bold text-slate-900\">대상</strong>: 오아시스 공식 에이전트 신규 등록 VIP 회원</li><li><strong class=\"font-bold text-slate-900\">혜택 1</strong>: 오카다 / 솔레어 / COD 5성급 스위트룸 최대 3박 전액 무료 지원</li><li><strong class=\"font-bold text-slate-900\">혜택 2</strong>: 마닐라 공항 VIP 패스트트랙 및 최고급 알파드 리무진 단독 픽업/샌딩</li><li><strong class=\"font-bold text-slate-900\">혜택 3</strong>: 호텔 내 최고급 파인다이닝 식음료 크레딧 바우처 증정</li><li><strong class=\"font-bold text-slate-900\">혜택 4</strong>: 24시간 한국인 베테랑 실장 1:1 전담 의전</li></ul><p><br></p><p class=\"leading-relaxed text-slate-800\">지금 24시간 실시간 메신저(카카오톡 / 텔레그램)로 문의하시면 바로 예약 가능합니다.</p>",
+    "content": "<p class=\"leading-relaxed text-slate-800\"><font size=\"5\"><strong class=\"font-bold text-slate-900\">9월 신규회원대상 이벤트! 마닐라 5성급호텔 프리룸 3박</strong></font></p><p><p>[사진1]</p><p>오아시스 9월 프로모션: 마닐라 5성급 호텔 프리룸 3박 혜택!</p></p><p class=\"leading-relaxed text-slate-800\">✈️ 오아시스 9월 마지막 이벤트! 신규 고객 풀패키지 쏜다!</p><p><br></p><p class=\"leading-relaxed text-slate-800\">추석 연휴 및 가을 여행, 아직 고민 중이신가요?<br>오아시스에 처음 오시는 분들을 위해 몸만 오셔도 되는 완벽한 혜택을 준비했습니다.</p><p><br></p><p class=\"leading-relaxed text-slate-800\"><font size=\"4\"><strong class=\"font-bold text-slate-900\">■ 9월 신규 회원 한정 혜택</strong></font></p><ul class=\"list-disc ml-5 my-1 text-slate-800 space-y-0.5\"><li><strong class=\"font-bold text-slate-900\">기간</strong>: 2026년 9월 한정</li><li><strong class=\"font-bold text-slate-900\">대상</strong>: 오아시스 공식 에이전트 신규 등록 VIP 회원</li><li><strong class=\"font-bold text-slate-900\">혜택 1</strong>: 오카다 / 솔레어 / COD 5성급 스위트룸 최대 3박 전액 무료 지원</li><li><strong class=\"font-bold text-slate-900\">혜택 2</strong>: 마닐라 공항 VIP 패스트트랙 및 최고급 알파드 리무진 단독 픽업/샌딩</li><li><strong class=\"font-bold text-slate-900\">혜택 3</strong>: 호텔 내 최고급 파인다이닝 식음료 크레딧 바우처 증정</li><li><strong class=\"font-bold text-slate-900\">혜택 4</strong>: 24시간 한국인 베테랑 실장 1:1 전담 의전</li></ul><p><br></p><p class=\"leading-relaxed text-slate-800\">지금 24시간 실시간 메신저(카카오톡 / 텔레그램)로 문의하시면 바로 예약 가능합니다.</p>",
     "isPinned": false,
     "author": "오아시스 공식 VIP 에디토리얼 팀",
     "images": [
       "/images/posts/post_0_img_0.webp"
     ],
-    "title": "9월 신규회원대상 이벤트!! 마닐라 5성급호텔 프리룸 3박",
+    "title": "9월 신규회원대상 이벤트! 마닐라 5성급호텔 프리룸 3박",
     "mapLocation": null,
     "viewCount": 1471,
     "date": "2026-09-18",

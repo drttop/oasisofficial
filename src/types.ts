@@ -161,6 +161,7 @@ export interface PostItem {
   date: string;
   viewCount: number;
   isPinned: boolean;
+  isExpired?: boolean;
   summary: string;
   content: string;
   thumbnail?: string;

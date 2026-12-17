@@ -128,6 +128,7 @@ export const PostEditorPage: React.FC<PostEditorPageProps> = ({
     setSummary(extracted);
   };
   const [isPinned, setIsPinned] = useState(postToEdit?.isPinned || false);
+  const [isExpired, setIsExpired] = useState(postToEdit?.isExpired || false);
   const [viewCount, setViewCount] = useState<number>(
     postToEdit?.viewCount !== undefined ? postToEdit.viewCount : 392
   );
@@ -304,6 +305,7 @@ export const PostEditorPage: React.FC<PostEditorPageProps> = ({
       setSummary(postToEdit.summary || '');
       setContent(postToEdit.content);
       setIsPinned(postToEdit.isPinned || false);
+      setIsExpired(postToEdit.isExpired || false);
       setViewCount(postToEdit.viewCount !== undefined ? postToEdit.viewCount : 392);
       setTagsInput(postToEdit.tags ? postToEdit.tags.join(', ') : '');
 
@@ -343,6 +345,7 @@ export const PostEditorPage: React.FC<PostEditorPageProps> = ({
       setSummary('');
       setContent('');
       setIsPinned(false);
+      setIsExpired(false);
       setViewCount(Math.floor(Math.random() * 200) + 350);
       setTagsInput('');
       setImages([]);
@@ -1157,6 +1160,7 @@ export const PostEditorPage: React.FC<PostEditorPageProps> = ({
         summary: cleanSummary,
         content: finalContent.trim(),
         isPinned,
+        isExpired,
         tags,
         viewCount: Number(viewCount) >= 0 ? Number(viewCount) : (postToEdit?.viewCount || 392),
       };
@@ -1970,6 +1974,23 @@ export const PostEditorPage: React.FC<PostEditorPageProps> = ({
                   type="checkbox"
                   checked={isPinned}
                   onChange={(e) => setIsPinned(e.target.checked)}
+                  className="w-4 h-4 text-[#30308A] rounded border-slate-300 focus:ring-[#30308A] cursor-pointer"
+                />
+              </div>
+
+              {/* Expired Promotion SEO Exclusion Toggle */}
+              <div className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50 border border-slate-200">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-slate-500" />
+                  <div>
+                    <div className="text-xs font-bold text-slate-900">종료된 프로모션 (noindex)</div>
+                    <div className="text-[11px] text-slate-500">체크 시 검색 색인 및 사이트맵에서 제외</div>
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={isExpired}
+                  onChange={(e) => setIsExpired(e.target.checked)}
                   className="w-4 h-4 text-[#30308A] rounded border-slate-300 focus:ring-[#30308A] cursor-pointer"
                 />
               </div>

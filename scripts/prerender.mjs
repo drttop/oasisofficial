@@ -9,6 +9,10 @@ import {
   EDITORIAL_TEAM_NAME,
   RESORT_SLUGS,
   RESORT_ROUTE_META,
+  decodeHtmlEntities,
+  escapeXml,
+  formatSeoDescription,
+  extractFirstContentImage,
   getPostSlug,
   getPostPath,
   getPostCanonicalUrl,
@@ -36,33 +40,16 @@ async function loadTsModule(relativePath) {
 }
 
 const escapeHtml = (str = '') =>
-  String(str)
+  decodeHtmlEntities(str)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-const escapeXml = (str = '') =>
-  String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-
-const decodeEntities = (text = '') =>
-  String(text)
-    .replace(/&amp;/gi, '&')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&#x27;/gi, "'");
-
 const cleanSnippet = (text = '') =>
   normalizeEditorialCopy(
-    decodeEntities(String(text))
+    decodeHtmlEntities(String(text))
       .replace(/\[[^\]]+\]/g, ' ')
       .replace(/\*\*/g, '')
       .replace(/<[^>]+>/g, ' ')
@@ -70,6 +57,12 @@ const cleanSnippet = (text = '') =>
       .replace(/\s+/g, ' ')
       .trim()
   );
+
+const isUsableImageUrl = (url) =>
+  typeof url === 'string' &&
+  url.trim().length > 0 &&
+  !url.trim().startsWith('data:') &&
+  !/pstatic\.net/i.test(url);
 
 function resolveAbsUrl(url) {
   if (!url || typeof url !== 'string' || url.startsWith('data:')) {
@@ -81,18 +74,22 @@ function resolveAbsUrl(url) {
 }
 
 function resolvePostImage(post) {
-  const candidate =
-    (post.thumbnail && !String(post.thumbnail).startsWith('data:') ? post.thumbnail : '') ||
-    (Array.isArray(post.images)
-      ? post.images.find((u) => typeof u === 'string' && !u.startsWith('data:'))
-      : '') ||
-    '';
-
-  if (candidate) return resolveAbsUrl(candidate);
-
-  const thumbFile = `post_${post.id}_thumb.webp`;
-  if (existsSync(resolve(rootDir, `public/images/posts/${thumbFile}`))) {
-    return `${SITE_URL}/images/posts/${thumbFile}`;
+  if (isUsableImageUrl(post.thumbnail)) {
+    return resolveAbsUrl(post.thumbnail);
+  }
+  const validImg = Array.isArray(post.images) ? post.images.find(isUsableImageUrl) : '';
+  if (validImg) {
+    return resolveAbsUrl(validImg);
+  }
+  const safeId = String(post.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  for (const candidateName of [`post_${safeId}_thumb.webp`, `${safeId}_thumb.webp`, `post_${safeId}_img_0.webp`]) {
+    if (existsSync(resolve(rootDir, `public/images/posts/${candidateName}`))) {
+      return `${SITE_URL}/images/posts/${candidateName}`;
+    }
+  }
+  const contentImg = extractFirstContentImage(post.content || '');
+  if (contentImg) {
+    return resolveAbsUrl(contentImg);
   }
   return `${SITE_URL}/logo.jpg`;
 }
@@ -229,7 +226,7 @@ ${mainHtml}
               <a href="${SITE_URL}/resorts/solaire/" style="color:#94a3b8;">솔레어 리조트</a>
               <a href="${SITE_URL}/resorts/city-of-dreams/" style="color:#94a3b8;">시티오브드림즈 마닐라</a>
               <a href="${SITE_URL}/resorts/newport-world/" style="color:#94a3b8;">뉴포트월드 리조트</a>
-              <a href="${SITE_URL}/resorts/westside-city/" style="color:#94a3b8;">웨스트사이트시티 리조트</a>
+              <a href="${SITE_URL}/resorts/westside-city/" style="color:#94a3b8;">웨스트사이드시티 리조트</a>
               <a href="${SITE_URL}/privacy/" style="color:#e2e8f0;font-weight:700;">개인정보처리방침</a>
               <a href="${SITE_URL}/terms/" style="color:#e2e8f0;font-weight:700;">이용약관</a>
             </nav>
@@ -244,7 +241,8 @@ function renderTemplatePage(templateHtml, opts) {
   const safeTitle = escapeHtml(opts.title);
   const safeDesc = escapeHtml(opts.description);
   const safeCanonical = escapeHtml(opts.canonicalUrl);
-  const safeImage = escapeHtml(opts.image || `${SITE_URL}/logo.jpg`);
+  const finalImage = opts.image || `${SITE_URL}/logo.jpg`;
+  const safeImage = escapeHtml(finalImage);
   const safeOgType = escapeHtml(opts.ogType || 'website');
 
   html = html.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${safeTitle}</title>`);
@@ -261,12 +259,25 @@ function renderTemplatePage(templateHtml, opts) {
   html = html.replace(/<meta property="og:type" content="[^"]*"\s*\/?>/i, () => `<meta property="og:type" content="${safeOgType}" />`);
   html = html.replace(/<meta property="og:url" content="[^"]*"\s*\/?>/i, () => `<meta property="og:url" content="${safeCanonical}" />`);
   html = html.replace(/<meta property="og:image" content="[^"]*"\s*\/?>/i, () => `<meta property="og:image" content="${safeImage}" />`);
+  html = html.replace(/<meta property="og:image:alt" content="[^"]*"\s*\/?>/i, () => `<meta property="og:image:alt" content="${safeTitle}" />`);
+  if (finalImage !== `${SITE_URL}/logo.jpg`) {
+    html = html.replace(/\s*<meta property="og:image:width" content="[^"]*"\s*\/?>/gi, '');
+    html = html.replace(/\s*<meta property="og:image:height" content="[^"]*"\s*\/?>/gi, '');
+  }
   html = html.replace(/<meta name="twitter:title" content="[^"]*"\s*\/?>/i, () => `<meta name="twitter:title" content="${safeTitle}" />`);
   html = html.replace(
     /<meta name="twitter:description" content="[^"]*"\s*\/?>/i,
     () => `<meta name="twitter:description" content="${safeDesc}" />`
   );
   html = html.replace(/<meta name="twitter:image" content="[^"]*"\s*\/?>/i, () => `<meta name="twitter:image" content="${safeImage}" />`);
+
+  if (opts.robotsContent) {
+    const safeRobots = escapeHtml(opts.robotsContent);
+    html = html.replace(/<meta name="robots" content="[^"]*"\s*\/?>/i, () => `<meta name="robots" content="${safeRobots}" />`);
+    html = html.replace(/<meta name="googlebot" content="[^"]*"\s*\/?>/i, () => `<meta name="googlebot" content="${safeRobots}" />`);
+    html = html.replace(/<meta name="yeti" content="[^"]*"\s*\/?>/i, () => `<meta name="yeti" content="${safeRobots}" />`);
+    html = html.replace(/<meta name="naverbot" content="[^"]*"\s*\/?>/i, () => `<meta name="naverbot" content="${safeRobots}" />`);
+  }
 
   if (opts.jsonLd) {
     const safeJson = JSON.stringify(opts.jsonLd, null, 2).replace(/<\/script/gi, '<\\/script');
@@ -348,8 +359,12 @@ async function runPrerender() {
     seenIds.add(p.id);
     cleanPosts.push({
       ...p,
+      title: normalizeEditorialCopy(p.title || ''),
+      summary: normalizeEditorialCopy(p.summary || ''),
+      content: normalizeEditorialCopy(p.content || ''),
       slug: getPostSlug(p),
       author: normalizeEditorialAuthor(p.author),
+      isExpired: Boolean(p.isExpired),
     });
   }
 
@@ -361,7 +376,8 @@ async function runPrerender() {
     return (b.createdAt || 0) - (a.createdAt || 0);
   });
 
-  const indexablePosts = cleanPosts.filter((p) => p.category !== '공지사항' && !String(p.id).startsWith('notice-'));
+  const activePosts = cleanPosts.filter((p) => p.category !== '공지사항' && !String(p.id).startsWith('notice-'));
+  const indexablePosts = activePosts.filter((p) => !p.isExpired);
   const promoPosts = indexablePosts.filter((p) => p.category === '프로모션');
   const orgNode = buildOrgGraphNode(siteConfigData, SITE_CONFIG);
   const websiteNode = {
@@ -820,14 +836,19 @@ async function runPrerender() {
     generatedCount++;
   }
 
-  // 8. Prerender every Magazine Post (/magazine/{slug})
-  for (const post of indexablePosts) {
+  // 8. Prerender every Magazine Post (/magazine/{slug}/), marking isExpired as noindex, follow
+  for (const post of activePosts) {
     const slug = getPostSlug(post);
     const postPath = getPostPath(post);
     const postUrl = getPostCanonicalUrl(post);
     const title = `${post.title || 'VIP 가이드'} | ${SITE_CONFIG.brandName}`;
-    const descSource = cleanSnippet(post.summary) || cleanSnippet(post.content);
-    const description = (descSource || `${post.title} - ${SITE_CONFIG.brandName}`).slice(0, 160);
+    const description = formatSeoDescription(
+      post.summary,
+      post.content,
+      `${post.title} - ${SITE_CONFIG.brandName}`,
+      70,
+      115
+    );
     const image = resolvePostImage(post);
     const isoDate = /^\d{4}-\d{2}-\d{2}$/.test(post.date || '')
       ? `${post.date}T09:00:00+09:00`
@@ -940,6 +961,7 @@ async function runPrerender() {
         canonicalUrl: postUrl,
         image,
         ogType: 'article',
+        robotsContent: post.isExpired ? 'noindex, follow' : undefined,
         jsonLd: { '@context': 'https://schema.org', '@graph': graph },
         ssrBlock: buildSsrShell({ headerLabel: post.category || '매거진', mainHtml, SITE_CONFIG, siteConfigData }),
       })

@@ -4,25 +4,17 @@ import {
   BRAND_NAME,
   RESORT_SLUGS,
   RESORT_ROUTE_META,
+  escapeXml,
+  extractFirstContentImage,
   getPostSlug,
+  normalizeEditorialCopy,
 } from '../../src/utils/seoCore.js';
 
 const PROJECT_ID = 'bold-course-v8chg';
 const DATABASE_ID = 'app-database';
 
-const escapeXml = (str = '') =>
-  String(str)
-    .replace(/&amp;/gi, '&')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&#x27;/gi, "'")
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+const isUsableImageUrl = (u) =>
+  typeof u === 'string' && u.trim().length > 0 && !u.trim().startsWith('data:') && !/pstatic\.net/i.test(u);
 
 const getFieldValue = (field) => {
   if (!field || typeof field !== 'object') return undefined;
@@ -30,6 +22,9 @@ const getFieldValue = (field) => {
   if ('integerValue' in field) return Number(field.integerValue);
   if ('doubleValue' in field) return Number(field.doubleValue);
   if ('booleanValue' in field) return Boolean(field.booleanValue);
+  if ('arrayValue' in field && Array.isArray(field.arrayValue?.values)) {
+    return field.arrayValue.values.map(getFieldValue).filter((v) => v !== undefined);
+  }
   return undefined;
 };
 
@@ -45,7 +40,10 @@ async function fetchAllPostsMetadata() {
     params.append('mask.fieldPaths', 'date');
     params.append('mask.fieldPaths', 'category');
     params.append('mask.fieldPaths', 'thumbnail');
+    params.append('mask.fieldPaths', 'images');
+    params.append('mask.fieldPaths', 'content');
     params.append('mask.fieldPaths', 'isDeleted');
+    params.append('mask.fieldPaths', 'isExpired');
     params.append('mask.fieldPaths', 'createdAt');
     params.append('mask.fieldPaths', 'isPinned');
     if (pageToken) {
@@ -64,19 +62,22 @@ async function fetchAllPostsMetadata() {
         const id = String(doc.name || '').split('/').pop() || '';
         const fields = doc.fields || {};
         const slug = getFieldValue(fields.slug) || '';
-        const title = getFieldValue(fields.title) || '';
+        const title = normalizeEditorialCopy(getFieldValue(fields.title) || '');
         const date = getFieldValue(fields.date) || '';
         const category = getFieldValue(fields.category) || '매거진';
         const thumbnail = getFieldValue(fields.thumbnail) || '';
+        const images = getFieldValue(fields.images) || [];
+        const content = getFieldValue(fields.content) || '';
         const isDeleted = Boolean(getFieldValue(fields.isDeleted));
+        const isExpired = Boolean(getFieldValue(fields.isExpired));
         const isPinned = Boolean(getFieldValue(fields.isPinned));
         const createdAt = Number(getFieldValue(fields.createdAt) || 0);
 
-        if (!id || isDeleted || category === '공지사항' || id.startsWith('notice-')) {
+        if (!id || isDeleted || isExpired || category === '공지사항' || id.startsWith('notice-')) {
           continue;
         }
 
-        posts.push({ id, slug, title, date, category, thumbnail, isPinned, createdAt });
+        posts.push({ id, slug, title, date, category, thumbnail, images, content, isPinned, createdAt });
       }
     }
 
@@ -95,11 +96,21 @@ async function fetchAllPostsMetadata() {
 }
 
 function resolveSitemapThumb(post) {
-  const t = post.thumbnail || '';
-  if (t.startsWith('/')) return `${SITE_URL}${t}`;
-  if (/^https?:\/\//i.test(t)) return t;
+  if (isUsableImageUrl(post.thumbnail)) {
+    return post.thumbnail.startsWith('/') ? `${SITE_URL}${post.thumbnail}` : post.thumbnail;
+  }
+  const validImg = Array.isArray(post.images) ? post.images.find(isUsableImageUrl) : '';
+  if (validImg) {
+    return validImg.startsWith('/') ? `${SITE_URL}${validImg}` : validImg;
+  }
   const known = KNOWN_THUMBS[post.id];
-  if (known) return known.startsWith('/') ? `${SITE_URL}${known}` : known;
+  if (known) {
+    return known.startsWith('/') ? `${SITE_URL}${known}` : known;
+  }
+  const contentImg = extractFirstContentImage(post.content || '');
+  if (contentImg) {
+    return contentImg.startsWith('/') ? `${SITE_URL}${contentImg}` : contentImg;
+  }
   return `${SITE_URL}/logo.jpg`;
 }
 
@@ -135,16 +146,7 @@ export async function handler() {
         const slug = getPostSlug(post);
         const loc = `${SITE_URL}/magazine/${slug}/`;
         const thumbUrl = resolveSitemapThumb(post);
-        return `  <url>
-    <loc>${escapeXml(loc)}</loc>
-    <lastmod>${lastmod}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>${escapeXml(thumbUrl)}</image:loc>
-      <image:title>${cleanTitle}</image:title>
-    </image:image>
-  </url>`;
+        return `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n    <image:image>\n      <image:loc>${escapeXml(thumbUrl)}</image:loc>\n      <image:title>${cleanTitle}</image:title>\n    </image:image>\n  </url>`;
       })
       .join('\n\n');
 

@@ -1,5 +1,6 @@
-import { readFileSync, writeFileSync, existsSync } from 'fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { resolve } from 'path';
+import sharp from 'sharp';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import {
@@ -9,6 +10,10 @@ import {
   RESORT_SLUGS,
   RESORT_ROUTE_META,
   LEGACY_POST_ALIASES,
+  decodeHtmlEntities,
+  escapeXml,
+  formatSeoDescription,
+  extractFirstContentImage,
   getPostSlug,
   getPostCanonicalUrl,
   normalizeEditorialCopy,
@@ -20,6 +25,68 @@ const configPath = resolve(rootDir, 'firebase-applet-config.json');
 const indexHtmlPath = resolve(rootDir, 'index.html');
 const sitemapPath = resolve(rootDir, 'public/sitemap.xml');
 const robotsPath = resolve(rootDir, 'public/robots.txt');
+const postsImgDir = resolve(rootDir, 'public/images/posts');
+
+const isUsableImageUrl = (url) =>
+  typeof url === 'string' &&
+  url.trim().length > 0 &&
+  !url.trim().startsWith('data:') &&
+  !/pstatic\.net/i.test(url);
+
+function extractInlineDataImage(content = '') {
+  if (!content) return '';
+  const m = String(content).match(/src=["'](data:image\/[^"']+)["']/i);
+  return m ? m[1] : '';
+}
+
+async function ensureMaterializedThumb(post) {
+  if (!post || !post.id) return;
+  if (isUsableImageUrl(post.thumbnail)) return;
+  if (Array.isArray(post.images) && post.images.some(isUsableImageUrl)) return;
+
+  const safeId = String(post.id).replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!safeId) return;
+
+  const existingCandidates = [
+    `post_${safeId}_thumb.webp`,
+    `${safeId}_thumb.webp`,
+    `post_${safeId}_img_0.webp`,
+  ];
+  for (const fname of existingCandidates) {
+    if (existsSync(resolve(postsImgDir, fname))) {
+      return;
+    }
+  }
+
+  let dataUri = '';
+  if (typeof post.thumbnail === 'string' && post.thumbnail.startsWith('data:image/')) {
+    dataUri = post.thumbnail;
+  } else if (Array.isArray(post.images)) {
+    const foundData = post.images.find((u) => typeof u === 'string' && u.startsWith('data:image/'));
+    if (foundData) dataUri = foundData;
+  }
+  if (!dataUri && post.content) {
+    dataUri = extractInlineDataImage(post.content);
+  }
+  if (!dataUri) return;
+
+  const base64Match = dataUri.match(/^data:image\/[a-zA-Z0-9.+-]+;base64,(.+)$/s);
+  if (!base64Match) return;
+
+  try {
+    mkdirSync(postsImgDir, { recursive: true });
+    const buf = Buffer.from(base64Match[1], 'base64');
+    const outPath = resolve(postsImgDir, `post_${safeId}_thumb.webp`);
+    await sharp(buf)
+      .rotate()
+      .resize({ width: 1200, withoutEnlargement: true })
+      .webp({ quality: 82 })
+      .toFile(outPath);
+    console.log(`🖼️ Materialized WebP thumbnail: public/images/posts/post_${safeId}_thumb.webp`);
+  } catch (err) {
+    console.warn(`⚠️ Failed to materialize thumbnail for ${post.id}:`, err.message);
+  }
+}
 
 async function syncSEO() {
   console.log('🔄 Starting SEO, Clean URL & Sitemap Synchronization...');
@@ -78,8 +145,12 @@ async function syncSEO() {
     seenIds.add(p.id);
     cleanPosts.push({
       ...p,
+      title: normalizeEditorialCopy(p.title || ''),
+      summary: normalizeEditorialCopy(p.summary || ''),
+      content: normalizeEditorialCopy(p.content || ''),
       slug: getPostSlug(p),
       author: normalizeEditorialAuthor(p.author),
+      isExpired: Boolean(p.isExpired),
     });
   }
 
@@ -99,17 +170,15 @@ async function syncSEO() {
     return;
   }
 
+  // Materialize data:image thumbnails into public/images/posts/*.webp so no active article defaults unnecessarily to /logo.jpg
+  for (const post of posts) {
+    await ensureMaterializedThumb(post);
+  }
+
   const cleanSnippet = (text) => {
     if (!text) return '';
     return normalizeEditorialCopy(
-      String(text)
-        .replace(/&amp;/gi, '&')
-        .replace(/&nbsp;/gi, ' ')
-        .replace(/&lt;/gi, '<')
-        .replace(/&gt;/gi, '>')
-        .replace(/&quot;/gi, '"')
-        .replace(/&#39;|&#x27;/gi, "'")
-        .replace(/&nbsp;/gi, ' ')
+      decodeHtmlEntities(String(text))
         .replace(/\[[^\]]+\]/g, ' ')
         .replace(/\*\*/g, '')
         .replace(/<[^>]+>/g, ' ')
@@ -124,91 +193,58 @@ async function syncSEO() {
   const targetSiteName = (siteConfig && siteConfig.siteName) || BRAND_NAME;
 
   const resolveThumbUrl = (post) => {
-    let postImg = post.thumbnail;
-    if (postImg && postImg.startsWith('data:')) {
-      const thumbFile = `post_${post.id}_thumb.webp`;
-      const directThumb = `${post.id}_thumb.webp`;
-      if (existsSync(resolve(rootDir, `public/images/posts/${thumbFile}`))) {
-        return `${SITE_URL}/images/posts/${thumbFile}`;
-      } else if (existsSync(resolve(rootDir, `public/images/posts/${directThumb}`))) {
-        return `${SITE_URL}/images/posts/${directThumb}`;
+    if (isUsableImageUrl(post.thumbnail)) {
+      return post.thumbnail.startsWith('/') ? `${SITE_URL}${post.thumbnail}` : post.thumbnail;
+    }
+    const validImg = Array.isArray(post.images) ? post.images.find(isUsableImageUrl) : '';
+    if (validImg) {
+      return validImg.startsWith('/') ? `${SITE_URL}${validImg}` : validImg;
+    }
+    const safeId = String(post.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    for (const candidateName of [`post_${safeId}_thumb.webp`, `${safeId}_thumb.webp`, `post_${safeId}_img_0.webp`]) {
+      if (existsSync(resolve(postsImgDir, candidateName))) {
+        return `${SITE_URL}/images/posts/${candidateName}`;
       }
-      return `${SITE_URL}/logo.jpg`;
     }
-    if (postImg && postImg.startsWith('/')) {
-      return `${SITE_URL}${postImg}`;
-    }
-    if (postImg && /^https?:\/\//i.test(postImg)) {
-      return postImg;
-    }
-    if (Array.isArray(post.images) && post.images.length > 0 && typeof post.images[0] === 'string' && !post.images[0].startsWith('data:')) {
-      return post.images[0].startsWith('/') ? `${SITE_URL}${post.images[0]}` : post.images[0];
-    }
-    const thumbFile = `post_${post.id}_thumb.webp`;
-    if (existsSync(resolve(rootDir, `public/images/posts/${thumbFile}`))) {
-      return `${SITE_URL}/images/posts/${thumbFile}`;
+    const contentImg = extractFirstContentImage(post.content || '');
+    if (contentImg) {
+      return contentImg.startsWith('/') ? `${SITE_URL}${contentImg}` : contentImg;
     }
     return `${SITE_URL}/logo.jpg`;
   };
 
-  // 1. Build postMap for index.html inline head resolver
-  const postMapObj = {};
+  // 1. Build lightweight legacy ID -> slug map (ZERO bloated title/desc/image duplication)
   const idToSlugMap = {};
   const slugToIdMap = {};
+  const legacySlugObj = {};
 
   for (const post of posts) {
+    if (post.category === '공지사항' || String(post.id).startsWith('notice-')) continue;
     const slug = getPostSlug(post);
     idToSlugMap[post.id] = slug;
     slugToIdMap[slug] = post.id;
-
-    const title = `${post.title || ''} | ${targetSiteName}`;
-    let rawSummary = cleanSnippet(post.summary);
-    if (rawSummary.length < 50 && post.content) {
-      const cleanContent = cleanSnippet(post.content);
-      rawSummary = (rawSummary ? `${rawSummary} - ` : '') + cleanContent;
-    }
-    const desc = rawSummary.slice(0, 160);
-    const image = resolveThumbUrl(post);
-
-    const entry = { slug, title, desc, image };
-    postMapObj[post.id] = entry;
-    postMapObj[slug] = entry;
-
-    if (post.id.startsWith('post-')) {
-      const numPart = post.id.replace('post-', '');
-      if (numPart && !postMapObj[numPart]) {
-        postMapObj[numPart] = entry;
-      }
-    }
+    legacySlugObj[post.id] = slug;
   }
 
+  // Keep only distinct legacy alias keys (avoid duplicate '8' / 'post-4' clutter alongside 'post-8' & '4')
   for (const [aliasKey, targetId] of Object.entries(LEGACY_POST_ALIASES)) {
-    if (postMapObj[targetId]) {
-      postMapObj[aliasKey] = postMapObj[targetId];
+    if (aliasKey === 'post-4' || aliasKey === '1' || aliasKey === 'post-1') continue;
+    if (idToSlugMap[targetId] && !legacySlugObj[aliasKey]) {
+      legacySlugObj[aliasKey] = idToSlugMap[targetId];
     }
   }
 
-  const postMapEntries = Object.entries(postMapObj)
-    .map(([key, data]) => {
-      return `              '${escapeSingleQuote(key)}': {\n                slug: '${escapeSingleQuote(data.slug)}',\n                title: '${escapeSingleQuote(data.title)}',\n                desc: '${escapeSingleQuote(data.desc)}',\n                image: '${escapeSingleQuote(data.image || `${SITE_URL}/logo.jpg`)}'\n              }`;
-    })
+  const legacySlugEntries = Object.entries(legacySlugObj)
+    .map(([key, slug]) => `          '${escapeSingleQuote(key)}': '${escapeSingleQuote(slug)}'`)
     .join(',\n');
 
   const escapeHtml = (str = '') =>
-    String(str)
+    decodeHtmlEntities(str)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
-
-  const escapeXml = (str = '') =>
-    String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&apos;');
 
   const toRfc822 = (dateStr, createdAt) => {
     if (typeof dateStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
@@ -222,31 +258,61 @@ async function syncSEO() {
     return new Date().toUTCString();
   };
 
-  const indexablePosts = posts.filter((p) => p.category !== '공지사항' && !String(p.id).startsWith('notice-'));
+  // Indexable posts exclude notices AND expired promotions
+  const indexablePosts = posts.filter(
+    (p) => p.category !== '공지사항' && !String(p.id).startsWith('notice-') && !p.isExpired
+  );
 
-  // 2. Semantic SSR articles with clean /magazine/{slug} URLs
+  // 2. Semantic SSR articles with clean /magazine/{slug}/ URLs
   const ssrArticles = indexablePosts
     .map((post) => {
-      let rawSummary = cleanSnippet(post.summary);
-      if (rawSummary.length < 60 && post.content) {
-        const cleanContent = cleanSnippet(post.content);
-        rawSummary = (rawSummary ? `${rawSummary} - ` : '') + cleanContent;
-      }
-      const cleanDesc = escapeHtml(rawSummary.slice(0, 200));
+      const cleanDesc = escapeHtml(
+        formatSeoDescription(post.summary, post.content, `${post.title} - ${targetSiteName}`, 80, 180)
+      );
       const safeTitle = escapeHtml(post.title || 'VIP 리포트');
       const postUrl = getPostCanonicalUrl(post);
       return `          <article style="margin-bottom:20px;">\n            <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;"><a href="${escapeHtml(postUrl)}" style="color:#30308A;">${safeTitle}</a></h3>\n            <p style="font-size:14px;line-height:1.6;color:#475569;margin:0;">${cleanDesc}</p>\n          </article>`;
     })
     .join('\n');
 
-  // 3. Update index.html
+  // 3. Update index.html with lightweight legacy ID->slug redirect/canonical helper & semantic SSR
   if (existsSync(indexHtmlPath)) {
     let indexHtml = readFileSync(indexHtmlPath, 'utf8');
 
-    const postMapRegex = /var postMap = \{[\s\S]*?\};/;
-    const newPostMap = `var postMap = {\n${postMapEntries}\n            };`;
-    if (postMapRegex.test(indexHtml)) {
-      indexHtml = indexHtml.replace(postMapRegex, () => newPostMap);
+    const legacyScriptBlock = `<link rel="canonical" id="canonical-url" href="https://oasis46.com/" />
+    <script>
+      (function() {
+        try {
+          var params = new URLSearchParams(window.location.search || '');
+          if (params.has('edit') || params.has('action')) return;
+          var postId = params.get('post') || params.get('postId') || params.get('p');
+          if (!postId) return;
+          var legacySlugMap = {
+${legacySlugEntries}
+          };
+          var key = String(postId).trim();
+          var normalizedKey = key.replace(/^post-/, '');
+          var slug =
+            legacySlugMap[key] ||
+            legacySlugMap[key.toLowerCase()] ||
+            legacySlugMap[normalizedKey] ||
+            legacySlugMap['post-' + key] ||
+            legacySlugMap['promo-' + key];
+          if (slug) {
+            var targetPath = '/magazine/' + encodeURIComponent(slug) + '/';
+            var canonicalLink = document.getElementById('canonical-url');
+            if (canonicalLink) canonicalLink.setAttribute('href', 'https://oasis46.com' + targetPath);
+            if (window.history && window.history.replaceState) {
+              window.history.replaceState(null, '', targetPath);
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>`;
+
+    const inlineResolverRegex = /<link rel="canonical" id="canonical-url"[^\n]*\/>\s*<script>[\s\S]*?<\/script>/i;
+    if (inlineResolverRegex.test(indexHtml)) {
+      indexHtml = indexHtml.replace(inlineResolverRegex, () => legacyScriptBlock);
     }
 
     const resortLinksHtml = RESORT_SLUGS.map((slug) => {
@@ -258,7 +324,7 @@ async function syncSEO() {
     const newSsrContent = `<!-- SSR_DYNAMIC_CONTENT_START -->
         <section style="margin-bottom:36px;">
           <h2 style="font-size:22px;font-weight:800;margin:0 0 12px;color:#0f172a;">${escapeHtml(targetSiteName)} — 필리핀 마닐라·클락 5성급 리조트 공식 VIP 에이전시</h2>
-          <p style="font-size:15px;line-height:1.7;color:#334155;margin:0 0 12px;">${escapeHtml(targetSiteName)}는 필리핀 마닐라 엔터테인먼트 시티(오카다 마닐라, 솔레어 리조트, 시티오브드림즈 COD, 뉴포트 월드 리조트) 및 클락(한 카지노) 공식 VIP 컨시어지 서비스를 제공합니다.</p>
+          <p style="font-size:15px;line-height:1.7;color:#334155;margin:0 0 12px;">${escapeHtml(targetSiteName)}는 필리핀 마닐라 엔터테인먼트 시티(오카다 마닐라, 솔레어 리조트, 시티오브드림즈 COD, 뉴포트월드 리조트, 웨스트사이드시티 리조트) 및 클락(한 카지노) 공식 VIP 컨시어지 서비스를 제공합니다.</p>
           <p style="font-size:15px;line-height:1.7;color:#334155;margin:0;">13년 현지 직영 운영 경험을 바탕으로 5성급 스위트룸 프리룸 지원, 공항 VIP 패스트트랙 입국 의전, 전용 리무진 픽업 및 24시간 한국인 1:1 전담 케어를 안내합니다.</p>
         </section>
         <section style="margin-bottom:36px;">
@@ -298,7 +364,7 @@ ${ssrArticles}
             <li><a href="${SITE_URL}/resorts/solaire/" style="color:#30308A;">솔레어 리조트 VIP 가이드</a></li>
             <li><a href="${SITE_URL}/resorts/city-of-dreams/" style="color:#30308A;">시티오브드림즈 마닐라 VIP 가이드</a></li>
             <li><a href="${SITE_URL}/resorts/newport-world/" style="color:#30308A;">뉴포트월드 리조트 VIP 가이드</a></li>
-            <li><a href="${SITE_URL}/resorts/westside-city/" style="color:#30308A;">웨스트사이트시티 리조트 VIP 가이드</a></li>
+            <li><a href="${SITE_URL}/resorts/westside-city/" style="color:#30308A;">웨스트사이드시티 리조트 VIP 가이드</a></li>
           </ul>
           <h3 style="font-size:15px;font-weight:700;margin:0 0 8px;color:#0f172a;">서비스 메뉴 및 공식 문의</h3>
           <ul style="margin:0;padding-left:18px;line-height:1.8;font-size:14px;">
@@ -339,13 +405,21 @@ ${ssrArticles}
     );
 
     writeFileSync(indexHtmlPath, indexHtml, 'utf8');
-    console.log('✅ Updated index.html with clean slugs, postMap, semantic SSR, and noscript fallback.');
+    console.log('✅ Updated index.html with lightweight legacySlugMap, clean semantic SSR, and noscript fallback.');
   }
 
-  // 4. Generate clean public/sitemap.xml & public/robots.txt & netlify helper maps
+  // 4. Generate clean public/sitemap.xml & public/robots.txt & thumb/slug maps
   const todayStr = new Date().toISOString().split('T')[0];
 
   const thumbMap = {};
+  for (const post of posts) {
+    if (post.category === '공지사항' || String(post.id).startsWith('notice-')) continue;
+    const thumb = resolveThumbUrl(post);
+    if (thumb && thumb !== `${SITE_URL}/logo.jpg`) {
+      thumbMap[post.id] = thumb.startsWith(SITE_URL) ? thumb.replace(SITE_URL, '') : thumb;
+    }
+  }
+
   const resortEntries = RESORT_SLUGS.map((slug) => {
     const meta = RESORT_ROUTE_META[slug];
     return `  <url>\n    <loc>${SITE_URL}/resorts/${slug}/</loc>\n    <lastmod>${todayStr}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n    <image:image>\n      <image:loc>${SITE_URL}${meta.image}</image:loc>\n      <image:title>${escapeXml(meta.name)}</image:title>\n    </image:image>\n  </url>`;
@@ -366,9 +440,6 @@ ${ssrArticles}
   const postEntries = indexablePosts.map((post) => {
     const postDate = /^\d{4}-\d{2}-\d{2}$/.test(post.date) ? post.date : todayStr;
     const thumb = resolveThumbUrl(post);
-    if (thumb.startsWith(SITE_URL + '/images/')) {
-      thumbMap[post.id] = thumb.replace(SITE_URL, '');
-    }
     const loc = getPostCanonicalUrl(post);
     const cleanTitle = escapeXml(post.title || '');
     return `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${postDate}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n    <image:image>\n      <image:loc>${escapeXml(thumb)}</image:loc>\n      <image:title>${cleanTitle}</image:title>\n    </image:image>\n  </url>`;
@@ -391,6 +462,12 @@ ${ssrArticles}
   );
 
   writeFileSync(
+    resolve(rootDir, 'src/utils/knownThumbs.ts'),
+    `// Auto-generated by scripts/sync-seo.js\nexport const KNOWN_THUMBS: Record<string, string> = ${JSON.stringify(thumbMap, null, 2)};\n`,
+    'utf8'
+  );
+
+  writeFileSync(
     resolve(rootDir, 'netlify/functions/slug-map.mjs'),
     `// Auto-generated by scripts/sync-seo.js\nexport const ID_TO_SLUG = ${JSON.stringify(idToSlugMap, null, 2)};\nexport const SLUG_TO_ID = ${JSON.stringify(slugToIdMap, null, 2)};\n`,
     'utf8'
@@ -406,7 +483,7 @@ ${ssrArticles}
   writeFileSync(robotsPath, robotsTxt, 'utf8');
   console.log('✅ Generated public/robots.txt.');
 
-  // 6. Generate public/rss.xml with clean /magazine/{slug} URLs
+  // 6. Generate public/rss.xml with clean /magazine/{slug}/ URLs
   const rssItems = indexablePosts
     .map((post) => {
       const link = getPostCanonicalUrl(post);

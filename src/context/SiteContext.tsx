@@ -29,6 +29,7 @@ import {
   generatePostSlug,
   getPostSlug,
   normalizeEditorialAuthor,
+  normalizeEditorialCopy,
   resolvePostIdFromSlug,
 } from '../utils/slug';
 
@@ -347,9 +348,12 @@ export const sanitizePosts = (items: PostItem[]): PostItem[] => {
       }
       return {
         ...p,
+        title: normalizeEditorialCopy(p.title || ''),
+        summary: normalizeEditorialCopy(p.summary || ''),
         category,
         slug: getPostSlug(p),
         author: normalizeEditorialAuthor(p.author),
+        isExpired: Boolean(p.isExpired),
       };
     });
 };
@@ -625,6 +629,7 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 images: Array.isArray(data.images) ? data.images : (data.thumbnail ? [data.thumbnail] : []),
                 viewCount: typeof data.viewCount === 'number' && !isNaN(data.viewCount) ? data.viewCount : 392,
                 isPinned: Boolean(data.isPinned),
+                isExpired: Boolean(data.isExpired),
                 mapLocation: data.mapLocation || null,
                 createdAt: data.createdAt || 0,
               } as PostItem;
@@ -853,6 +858,7 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
               tags: Array.isArray(decoded.tags) ? decoded.tags : [],
               viewCount: typeof decoded.viewCount === 'number' && !isNaN(decoded.viewCount) ? decoded.viewCount : 392,
               isPinned: Boolean(decoded.isPinned),
+              isExpired: Boolean(decoded.isExpired),
               mapLocation: decoded.mapLocation || undefined,
               createdAt: decoded.createdAt || 0,
             };
@@ -905,7 +911,7 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Search crawlers get instant (~0.3s, ~35KB) masked post index so ALL latest posts appear immediately in homepage DOM!
       (async () => {
         try {
-          const maskedUrl = `https://firestore.googleapis.com/v1/projects/bold-course-v8chg/databases/${ACTIVE_FIRESTORE_DB_ID}/documents/posts?pageSize=200&mask.fieldPaths=title&mask.fieldPaths=summary&mask.fieldPaths=category&mask.fieldPaths=author&mask.fieldPaths=date&mask.fieldPaths=viewCount&mask.fieldPaths=isPinned&mask.fieldPaths=createdAt&mask.fieldPaths=isDeleted`;
+          const maskedUrl = `https://firestore.googleapis.com/v1/projects/bold-course-v8chg/databases/${ACTIVE_FIRESTORE_DB_ID}/documents/posts?pageSize=200&mask.fieldPaths=title&mask.fieldPaths=summary&mask.fieldPaths=category&mask.fieldPaths=author&mask.fieldPaths=date&mask.fieldPaths=viewCount&mask.fieldPaths=isPinned&mask.fieldPaths=isExpired&mask.fieldPaths=createdAt&mask.fieldPaths=isDeleted`;
           const res = await fetch(maskedUrl);
           if (!res.ok) return;
           const json = await res.json();
@@ -931,6 +937,7 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 images: [],
                 viewCount: typeof decoded.viewCount === 'number' ? decoded.viewCount : 392,
                 isPinned: Boolean(decoded.isPinned),
+                isExpired: Boolean(decoded.isExpired),
                 createdAt: decoded.createdAt || 0,
                 isDeleted: Boolean(decoded.isDeleted),
               } as PostItem & { isDeleted?: boolean };

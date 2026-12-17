@@ -1,10 +1,17 @@
 import React from 'react';
 import { useSite } from '../../context/SiteContext';
 import { PostItem } from '../../types';
-import { getPostUrl } from '../../utils/seo';
+import { getPostPath, getPostSlug } from '../../utils/slug';
+import { navigateToPath } from '../../utils/navigation';
 
 export const HomeCommunityArchive: React.FC = () => {
-  const { posts, setSelectedPost, incrementPostView, setActiveInfoModal } = useSite();
+  const {
+    posts,
+    setSelectedPost,
+    incrementPostView,
+    setActiveInfoModal,
+    setActiveRoute,
+  } = useSite();
 
   // Deduplicate and filter active posts
   const seenIds = new Set<string>();
@@ -18,16 +25,19 @@ export const HomeCommunityArchive: React.FC = () => {
 
   const handleOpenPost = (e: React.MouseEvent<HTMLAnchorElement>, post: PostItem) => {
     e.preventDefault();
+    const slug = getPostSlug(post);
     incrementPostView(post.id);
     if (typeof window !== 'undefined') {
       try {
         const isPromo = post.category === '프로모션';
         sessionStorage.setItem('oasis_current_board', isPromo ? 'promotion' : 'community');
         sessionStorage.setItem('oasis_last_post_category', post.category);
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
       } catch {}
     }
+    setActiveInfoModal(null);
+    setActiveRoute({ type: 'magazine', slug });
     setSelectedPost(post);
+    navigateToPath(getPostPath(post), { scrollTop: true });
   };
 
   if (allActivePosts.length === 0) return null;
@@ -44,14 +54,13 @@ export const HomeCommunityArchive: React.FC = () => {
             오아시스 VIP 가이드 아카이브 ({allActivePosts.length})
           </h2>
           <a
-            href="#community"
+            href="/community/"
             onClick={(e) => {
               e.preventDefault();
+              setSelectedPost(null);
               setActiveInfoModal('community');
-              if (typeof window !== 'undefined') {
-                window.history.pushState({ section: 'community' }, '', `${window.location.pathname}#community`);
-                window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-              }
+              setActiveRoute({ type: 'community' });
+              navigateToPath('/community/', { scrollTop: true });
             }}
             className="text-slate-400 hover:text-slate-200 transition-colors shrink-0"
           >
@@ -63,7 +72,7 @@ export const HomeCommunityArchive: React.FC = () => {
           {allActivePosts.map((post, idx) => (
             <li key={`archive-${post.id}`} className="inline-flex items-center gap-3">
               <a
-                href={getPostUrl(post.id)}
+                href={getPostPath(post)}
                 onClick={(e) => handleOpenPost(e, post)}
                 className="text-slate-400 hover:text-[#E5B54F] transition-colors no-underline"
                 title={post.title}

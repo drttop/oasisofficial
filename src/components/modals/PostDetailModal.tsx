@@ -16,6 +16,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import { getPostUrl } from '../../utils/seo';
+import { getPostPath, normalizeEditorialAuthor } from '../../utils/slug';
 import { isPhotoInContent, isMapInContent, FormattedPostContent } from '../../utils/postContent';
 import { GoogleMapEmbed } from '../community/GoogleMapEmbed';
 import { getOptimizedImageUrl } from '../../utils/imageOptimizer';
@@ -147,7 +148,7 @@ export const PostDetailModal: React.FC = () => {
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-1">
                   <User className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{selectedPost.author}</span>
+                  <span>{normalizeEditorialAuthor(selectedPost.author)}</span>
                 </div>
                 <div className="flex items-center gap-1">
                   <Eye className="w-3.5 h-3.5 text-slate-400" />
@@ -162,7 +163,7 @@ export const PostDetailModal: React.FC = () => {
                 title="클릭하여 고유 URL 복사"
               >
                 <LinkIcon className="w-3 h-3 text-[#30308A]" />
-                <span className="font-mono truncate max-w-[200px]">?post={selectedPost.id}</span>
+                <span className="font-mono truncate max-w-[240px]">{getPostPath(selectedPost)}</span>
                 <Copy className="w-2.5 h-2.5 text-slate-400" />
               </div>
             </div>

@@ -1,14 +1,76 @@
+import { AppRouteView } from '../types';
+import { isValidResortSlug, normalizePagePath } from './slug';
+
 /**
- * Global Navigation & Scroll Controller
- * - Eliminates the 3-second scroll buffering/lock when navigating back from posts
- * - Automatically preserves category position across page refreshes (F5) for all sections:
- *   #about, #process, #philippines, #casino, #promotion, #community
+ * Global Navigation, Clean Path Routing & Scroll Controller
+ * - Maps path-based clean URLs (/magazine/:slug/, /resorts/:slug/, /promotions/, /concierge/, /about/, /community/, /privacy/, /terms/)
+ * - Preserves smooth instant section scrolling on homepage (/)
  */
 
 let activeScrollTimer: any = null;
 let currentNavigationTarget: string | null = null;
 
 export const KNOWN_SECTIONS = ['philippines', 'casino', 'promotion', 'community', 'process', 'about'];
+
+export function ensureTrailingSlashPath(path: string): string {
+  return normalizePagePath(path);
+}
+
+export function parsePathnameToRoute(pathname: string, search = ''): AppRouteView {
+  const cleanPath = (pathname || '/').replace(/\/+$/, '') || '/';
+
+  if (cleanPath.startsWith('/resorts/')) {
+    const slug = cleanPath.slice('/resorts/'.length).split('/')[0].toLowerCase();
+    if (isValidResortSlug(slug)) {
+      return { type: 'resort', slug };
+    }
+  }
+
+  if (cleanPath.startsWith('/magazine/')) {
+    const slug = decodeURIComponent(cleanPath.slice('/magazine/'.length).split('/')[0] || '').trim();
+    if (slug) {
+      return { type: 'magazine', slug };
+    }
+  }
+
+  if (cleanPath === '/promotions') return { type: 'promotions' };
+  if (cleanPath === '/concierge') return { type: 'concierge' };
+  if (cleanPath === '/about') return { type: 'about' };
+  if (cleanPath === '/community') return { type: 'community' };
+  if (cleanPath === '/privacy') return { type: 'privacy' };
+  if (cleanPath === '/terms') return { type: 'terms' };
+
+  // Legacy query-parameter post check (handled & redirected cleanly to /magazine/:slug/)
+  if (search) {
+    const params = new URLSearchParams(search);
+    const legacyPost = params.get('post') || params.get('postId') || params.get('p');
+    if (legacyPost) {
+      return { type: 'magazine', slug: legacyPost.trim() };
+    }
+  }
+
+  return { type: 'home' };
+}
+
+export function navigateToPath(
+  path: string,
+  options: { replace?: boolean; scrollTop?: boolean; state?: Record<string, unknown> } = {}
+) {
+  const { replace = false, scrollTop = true, state = {} } = options;
+  cancelActiveScroll();
+
+  if (typeof window !== 'undefined') {
+    const normalized = ensureTrailingSlashPath(path);
+    try {
+      if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== normalized) {
+        window.history[replace ? 'replaceState' : 'pushState'](state, '', normalized);
+      }
+    } catch {}
+    if (scrollTop) {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  }
+}
 
 /**
  * Cancel any ongoing scroll loops immediately
@@ -22,7 +84,7 @@ export function cancelActiveScroll() {
 }
 
 /**
- * Navigate to a section smoothly and instantly without scroll locking
+ * Navigate to a homepage section smoothly and instantly without scroll locking
  */
 export function navigateToSection(
   targetId: string,
@@ -40,7 +102,6 @@ export function navigateToSection(
     behavior = 'instant',
   } = options;
 
-  // Immediately cancel any previous ongoing scroll loops!
   cancelActiveScroll();
   currentNavigationTarget = targetId;
 
@@ -48,11 +109,7 @@ export function navigateToSection(
     if (updateHistory && typeof window !== 'undefined') {
       try {
         sessionStorage.removeItem('oasis_active_section');
-        window.history[replace ? 'replaceState' : 'pushState'](
-          { section: 'home' },
-          '',
-          window.location.pathname
-        );
+        window.history[replace ? 'replaceState' : 'pushState']({ section: 'home' }, '', '/');
       } catch {}
     }
     window.scrollTo({ top: 0, behavior });
@@ -70,13 +127,12 @@ export function navigateToSection(
       window.history[replace ? 'replaceState' : 'pushState'](
         { section: targetId, originSection: targetId },
         '',
-        `${window.location.pathname}${targetHash}`
+        `/${targetHash}`
       );
     } catch {}
   }
 
   const performScroll = (): boolean => {
-    // If user clicked another category in the meantime, abort immediately!
     if (currentNavigationTarget !== targetId) return true;
 
     const el = document.getElementById(targetId) || document.querySelector(targetHash);
@@ -93,13 +149,10 @@ export function navigateToSection(
     return false;
   };
 
-  // Immediate attempt: if element exists in DOM, scroll smoothly in next frame
   if (performScroll()) {
     return;
   }
 
-  // If element is not yet in DOM (e.g. React.lazy chunk downloading on refresh or page transition):
-  // Poll with short intervals (max 600ms total, NOT 3 seconds!)
   let attempts = 0;
   const poll = () => {
     if (currentNavigationTarget !== targetId) return;

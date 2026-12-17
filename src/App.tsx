@@ -6,9 +6,11 @@ import { BottomFloatingBar } from './components/BottomFloatingBar';
 import { SEOManager } from './components/SEOManager';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { Settings } from 'lucide-react';
-import { navigateToSection } from './utils/navigation';
+import { navigateToPath, navigateToSection } from './utils/navigation';
+import { getPostSlug } from './utils/slug';
+import { ResortSlug, PostItem } from './types';
 
-// Code-split below-the-fold sections to drastically reduce initial JavaScript execution & unused JS
+// Code-split below-the-fold sections and standalone route views
 const AboutSection = React.lazy(() =>
   import('./components/sections/AboutSection').then((m) => ({ default: m.AboutSection }))
 );
@@ -34,7 +36,6 @@ const Footer = React.lazy(() =>
   import('./components/Footer').then((m) => ({ default: m.Footer }))
 );
 
-// Code-split heavy modals and pages to minimize initial JavaScript bundle and main-thread execution time
 const CasinoDetailModal = React.lazy(() =>
   import('./components/modals/CasinoDetailModal').then((m) => ({ default: m.CasinoDetailModal }))
 );
@@ -47,10 +48,25 @@ const PostDetailPage = React.lazy(() =>
 const PostEditorPage = React.lazy(() =>
   import('./components/community/PostEditorPage').then((m) => ({ default: m.PostEditorPage }))
 );
+const ResortDetailPage = React.lazy(() =>
+  import('./components/resorts/ResortDetailPage').then((m) => ({ default: m.ResortDetailPage }))
+);
+const PrivacyPage = React.lazy(() =>
+  import('./components/pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage }))
+);
+const TermsPage = React.lazy(() =>
+  import('./components/pages/TermsPage').then((m) => ({ default: m.TermsPage }))
+);
 
 const preloadAdmin = () => {
   import('./components/admin/AdminDashboard');
 };
+
+const PageLoader: React.FC<{ minHeight?: string }> = ({ minHeight = 'min-h-[50vh]' }) => (
+  <div className={`${minHeight} flex items-center justify-center bg-slate-50`}>
+    <div className="w-8 h-8 border-3 border-[#30308A] border-t-transparent rounded-full animate-spin" />
+  </div>
+);
 
 const MainAppContent: React.FC = () => {
   const {
@@ -65,161 +81,242 @@ const MainAppContent: React.FC = () => {
     closePostEditor,
     activeInfoModal,
     setActiveInfoModal,
+    activeRoute,
+    setActiveRoute,
+    incrementPostView,
   } = useSite();
+
+  const handleNavigateHome = () => {
+    setSelectedPost(null);
+    setActiveInfoModal(null);
+    setActiveRoute({ type: 'home' });
+    navigateToPath('/', { scrollTop: true });
+  };
+
+  const handleNavigateResort = (slug: ResortSlug) => {
+    setSelectedPost(null);
+    setActiveInfoModal(null);
+    setActiveRoute({ type: 'resort', slug });
+    navigateToPath(`/resorts/${slug}/`, { scrollTop: true });
+  };
+
+  const handleNavigatePost = (post: PostItem) => {
+    const slug = getPostSlug(post);
+    incrementPostView(post.id);
+    setActiveInfoModal(null);
+    setActiveRoute({ type: 'magazine', slug });
+    setSelectedPost(post);
+    navigateToPath(`/magazine/${slug}/`, { scrollTop: true });
+  };
+
+  const handleNavigateRoutePath = (path: string) => {
+    const clean = path.replace(/\/+$/, '') || '/';
+    setSelectedPost(null);
+    if (clean === '/promotions') {
+      setActiveInfoModal(null);
+      setActiveRoute({ type: 'promotions' });
+    } else if (clean === '/concierge') {
+      setActiveInfoModal('process');
+      setActiveRoute({ type: 'concierge' });
+    } else if (clean === '/about') {
+      setActiveInfoModal('about');
+      setActiveRoute({ type: 'about' });
+    } else if (clean === '/community') {
+      setActiveInfoModal('community');
+      setActiveRoute({ type: 'community' });
+    } else if (clean === '/privacy') {
+      setActiveInfoModal(null);
+      setActiveRoute({ type: 'privacy' });
+    } else if (clean === '/terms') {
+      setActiveInfoModal(null);
+      setActiveRoute({ type: 'terms' });
+    } else {
+      setActiveInfoModal(null);
+      setActiveRoute({ type: 'home' });
+    }
+    navigateToPath(clean === '/' ? '/' : `${clean}/`, { scrollTop: true });
+  };
 
   const handleBackToCommunity = () => {
     const isPromotion = selectedPost?.category === '프로모션';
     setSelectedPost(null);
     if (isPromotion) {
       setActiveInfoModal(null);
-      navigateToSection('promotion', { replace: true });
+      setActiveRoute({ type: 'promotions' });
+      navigateToPath('/promotions/', { scrollTop: true });
     } else {
       setActiveInfoModal('community');
-      navigateToSection('community', { replace: true });
+      setActiveRoute({ type: 'community' });
+      navigateToPath('/community/', { scrollTop: true });
     }
   };
 
   const handleCloseEditor = () => {
     closePostEditor();
-    navigateToSection('community', { replace: true });
+    setActiveInfoModal('community');
+    setActiveRoute({ type: 'community' });
+    navigateToPath('/community/', { replace: true, scrollTop: true });
   };
 
   const handleSavedPost = (savedPost: any) => {
     closePostEditor();
     if (savedPost && savedPost.id) {
+      const slug = getPostSlug(savedPost);
+      setActiveInfoModal(null);
+      setActiveRoute({ type: 'magazine', slug });
       setSelectedPost(savedPost);
+      navigateToPath(`/magazine/${slug}/`, { scrollTop: true });
     } else {
       handleBackToCommunity();
     }
   };
 
+  const renderMainView = () => {
+    if (isPostEditorOpen) {
+      return (
+        <Suspense fallback={<PageLoader minHeight="min-h-[min(70vh,600px)]" />}>
+          <PostEditorPage
+            postToEdit={editingPost}
+            onClose={handleCloseEditor}
+            onSaved={handleSavedPost}
+          />
+        </Suspense>
+      );
+    }
+
+    if (selectedPost) {
+      return (
+        <Suspense fallback={<PageLoader minHeight="min-h-[min(70vh,600px)]" />}>
+          <PostDetailPage post={selectedPost} onBack={handleBackToCommunity} />
+        </Suspense>
+      );
+    }
+
+    if (isResolvingUrlPost) {
+      return (
+        <article className="min-h-[clamp(480px,75dvh,720px)] flex flex-col items-center justify-center bg-slate-50 px-4 py-20 text-center space-y-4">
+          <div className="w-10 h-10 border-4 border-[#30308A] border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm sm:text-base font-bold text-slate-700">
+            오아시스 VIP 공식 리포트를 불러오는 중입니다...
+          </p>
+        </article>
+      );
+    }
+
+    if (activeRoute.type === 'resort') {
+      return (
+        <Suspense fallback={<PageLoader />}>
+          <ResortDetailPage
+            slug={activeRoute.slug}
+            onNavigateHome={() => {
+              handleNavigateHome();
+              setTimeout(() => navigateToSection('casino', { updateHistory: false }), 50);
+            }}
+            onNavigateResort={handleNavigateResort}
+            onNavigatePost={handleNavigatePost}
+            onNavigateRoute={handleNavigateRoutePath}
+          />
+        </Suspense>
+      );
+    }
+
+    if (activeRoute.type === 'privacy') {
+      return (
+        <Suspense fallback={<PageLoader />}>
+          <PrivacyPage
+            onNavigateHome={handleNavigateHome}
+            onNavigateTerms={() => handleNavigateRoutePath('/terms/')}
+          />
+        </Suspense>
+      );
+    }
+
+    if (activeRoute.type === 'terms') {
+      return (
+        <Suspense fallback={<PageLoader />}>
+          <TermsPage
+            onNavigateHome={handleNavigateHome}
+            onNavigatePrivacy={() => handleNavigateRoutePath('/privacy/')}
+          />
+        </Suspense>
+      );
+    }
+
+    if (activeRoute.type === 'about' || activeInfoModal === 'about') {
+      return (
+        <div className="w-full bg-white min-h-[clamp(520px,85dvh,780px)] animate-in fade-in duration-200">
+          <Suspense fallback={<PageLoader />}>
+            <AboutSection isStandalone />
+          </Suspense>
+        </div>
+      );
+    }
+
+    if (activeRoute.type === 'concierge' || activeInfoModal === 'process') {
+      return (
+        <div className="w-full bg-slate-50 min-h-[clamp(520px,85dvh,780px)] animate-in fade-in duration-200">
+          <Suspense fallback={<PageLoader />}>
+            <ProcessSection isStandalone />
+          </Suspense>
+        </div>
+      );
+    }
+
+    if (activeRoute.type === 'community' || activeInfoModal === 'community') {
+      return (
+        <div className="w-full bg-white min-h-[clamp(520px,85dvh,780px)] animate-in fade-in duration-200">
+          <Suspense fallback={<PageLoader />}>
+            <CommunitySection isStandalone />
+          </Suspense>
+        </div>
+      );
+    }
+
+    if (activeRoute.type === 'promotions') {
+      return (
+        <div className="w-full bg-slate-950 min-h-[clamp(520px,85dvh,780px)] animate-in fade-in duration-200">
+          <Suspense fallback={<PageLoader />}>
+            <PromotionSection isStandalone />
+          </Suspense>
+        </div>
+      );
+    }
+
+    // Default Landing Page View
+    return (
+      <>
+        <HeroSection />
+        <Suspense fallback={null}>
+          <PhilippinesSection />
+          <CasinoSection />
+          <PromotionSection />
+          <HomeCommunityArchive />
+        </Suspense>
+      </>
+    );
+  };
+
   return (
     <div className="min-h-[min(100dvh,900px)] bg-white text-slate-900 flex flex-col relative selection:bg-[#30308A] selection:text-white">
-      {/* Dynamic SEO & URL Route Manager */}
       <SEOManager />
 
-      {/* Top Header */}
       {!isPostEditorOpen && <Header />}
 
-      {/* Main Content Area: Dedicated Standard Pages or Main Landing Sections */}
-      <main className="flex-1 w-full">
-        {isPostEditorOpen ? (
-          /* 1. Dedicated Full-Page Post Editor (Admin Only Studio UX) */
-          <Suspense
-            fallback={
-              <div className="min-h-[min(70vh,600px)] flex items-center justify-center bg-slate-50">
-                <div className="w-8 h-8 border-3 border-[#30308A] border-t-transparent rounded-full animate-spin" />
-              </div>
-            }
-          >
-            <PostEditorPage
-              postToEdit={editingPost}
-              onClose={handleCloseEditor}
-              onSaved={handleSavedPost}
-            />
-          </Suspense>
-        ) : selectedPost ? (
-          /* 2. Dedicated Full-Page Post Detail (Standard Article Page & SEO Perfect) */
-          <Suspense
-            fallback={
-              <div className="min-h-[min(70vh,600px)] flex items-center justify-center bg-slate-50">
-                <div className="w-8 h-8 border-3 border-[#30308A] border-t-transparent rounded-full animate-spin" />
-              </div>
-            }
-          >
-            <PostDetailPage
-              post={selectedPost}
-              onBack={handleBackToCommunity}
-            />
-          </Suspense>
-        ) : isResolvingUrlPost ? (
-          /* 2-B. Dedicated Post Resolution Shell (Never flash Home Page while ?post= is resolving from Firestore) */
-          <article className="min-h-[clamp(480px,75dvh,720px)] flex flex-col items-center justify-center bg-slate-50 px-4 py-20 text-center space-y-4">
-            <div className="w-10 h-10 border-4 border-[#30308A] border-t-transparent rounded-full animate-spin" />
-            <p className="text-sm sm:text-base font-bold text-slate-700">
-              오아시스 VIP 공식 리포트를 불러오는 중입니다...
-            </p>
-          </article>
-        ) : activeInfoModal === 'about' ? (
-          /* Dedicated View for About Oasis (Accessed via Menu) */
-          <div className="w-full bg-white min-h-[clamp(520px,85dvh,780px)] animate-in fade-in duration-200">
-            <Suspense
-              fallback={
-                <div className="min-h-[50vh] flex items-center justify-center">
-                  <div className="w-8 h-8 border-3 border-[#30308A] border-t-transparent rounded-full animate-spin" />
-                </div>
-              }
-            >
-              <AboutSection />
-            </Suspense>
-          </div>
-        ) : activeInfoModal === 'process' ? (
-          /* Dedicated View for VIP Service Process (Accessed via Menu) */
-          <div className="w-full bg-slate-50 min-h-[clamp(520px,85dvh,780px)] animate-in fade-in duration-200">
-            <Suspense
-              fallback={
-                <div className="min-h-[50vh] flex items-center justify-center">
-                  <div className="w-8 h-8 border-3 border-[#30308A] border-t-transparent rounded-full animate-spin" />
-                </div>
-              }
-            >
-              <ProcessSection />
-            </Suspense>
-          </div>
-        ) : activeInfoModal === 'community' ? (
-          /* Dedicated View for Community & Magazine (Accessed via Direct Click or Menu) */
-          <div className="w-full bg-white min-h-[clamp(520px,85dvh,780px)] animate-in fade-in duration-200">
-            <Suspense
-              fallback={
-                <div className="min-h-[50vh] flex items-center justify-center">
-                  <div className="w-8 h-8 border-3 border-[#30308A] border-t-transparent rounded-full animate-spin" />
-                </div>
-              }
-            >
-              <CommunitySection />
-            </Suspense>
-          </div>
-        ) : (
-          /* 3. Main Landing Page Sections: Simplified & Streamlined Flow */
-          <>
-            {/* 1. 메인타이틀 (Hero Slider, LCP Priority Element) */}
-            <HeroSection />
+      <main className="flex-1 w-full">{renderMainView()}</main>
 
-            {/* Below-the-fold landing page sections streamed smoothly */}
-            <Suspense fallback={null}>
-              {/* 2. VIP 서비스 (Philippines Travel & VIP Care) */}
-              <PhilippinesSection />
-
-              {/* 3. 카지노 서비스 (Casino Intro) */}
-              <CasinoSection />
-
-              {/* 4. 프로모션 (Promotion Board) */}
-              <PromotionSection />
-
-              {/* 5. 커뮤니티 & 전체 매거진 아카이브 (Homepage Crawlable Internal Links Hub) */}
-              <HomeCommunityArchive />
-            </Suspense>
-          </>
-        )}
-      </main>
-
-      {/* Footer */}
       {!isPostEditorOpen && (
         <Suspense fallback={null}>
           <Footer />
         </Suspense>
       )}
 
-      {/* Signature Sticky Bottom Floating Bar (KakaoTalk & Telegram 1-click) */}
       {!isPostEditorOpen && <BottomFloatingBar />}
 
-      {/* Modals & Dialogs (Loaded on-demand to optimize First Contentful Paint & TTI) */}
       <Suspense fallback={null}>
         {selectedCasino && <CasinoDetailModal />}
         {isAdminOpen && <AdminDashboard />}
       </Suspense>
 
-      {/* Floating Side Admin Mode Quick Trigger */}
       {!isPostEditorOpen && (
         <div className="fixed right-4 bottom-24 z-40 hidden sm:block">
           <button

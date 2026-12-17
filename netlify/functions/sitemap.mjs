@@ -1,9 +1,14 @@
 import { KNOWN_THUMBS } from './thumb-map.mjs';
+import {
+  SITE_URL,
+  BRAND_NAME,
+  RESORT_SLUGS,
+  RESORT_ROUTE_META,
+  getPostSlug,
+} from '../../src/utils/seoCore.js';
 
 const PROJECT_ID = 'bold-course-v8chg';
 const DATABASE_ID = 'app-database';
-const SITE_URL = 'https://oasis46.com';
-const BRAND_NAME = '오아시스 에이전시';
 
 const escapeXml = (str = '') =>
   String(str)
@@ -13,7 +18,6 @@ const escapeXml = (str = '') =>
     .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
     .replace(/&#39;|&#x27;/gi, "'")
-    .replace(/&nbsp;/gi, ' ')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -36,6 +40,7 @@ async function fetchAllPostsMetadata() {
   do {
     const params = new URLSearchParams();
     params.set('pageSize', '200');
+    params.append('mask.fieldPaths', 'slug');
     params.append('mask.fieldPaths', 'title');
     params.append('mask.fieldPaths', 'date');
     params.append('mask.fieldPaths', 'category');
@@ -58,6 +63,7 @@ async function fetchAllPostsMetadata() {
       for (const doc of data.documents) {
         const id = String(doc.name || '').split('/').pop() || '';
         const fields = doc.fields || {};
+        const slug = getFieldValue(fields.slug) || '';
         const title = getFieldValue(fields.title) || '';
         const date = getFieldValue(fields.date) || '';
         const category = getFieldValue(fields.category) || '매거진';
@@ -70,7 +76,7 @@ async function fetchAllPostsMetadata() {
           continue;
         }
 
-        posts.push({ id, title, date, category, thumbnail, isPinned, createdAt });
+        posts.push({ id, slug, title, date, category, thumbnail, isPinned, createdAt });
       }
     }
 
@@ -100,6 +106,25 @@ function resolveSitemapThumb(post) {
 export async function handler() {
   const todayStr = new Date().toISOString().split('T')[0];
 
+  const resortEntries = RESORT_SLUGS.map((slug) => {
+    const meta = RESORT_ROUTE_META[slug];
+    return `  <url>\n    <loc>${SITE_URL}/resorts/${slug}/</loc>\n    <lastmod>${todayStr}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n    <image:image>\n      <image:loc>${SITE_URL}${meta.image}</image:loc>\n      <image:title>${escapeXml(meta.name)}</image:title>\n    </image:image>\n  </url>`;
+  }).join('\n\n');
+
+  const staticEntries = [
+    { path: '/promotions/', changefreq: 'daily', priority: '0.9' },
+    { path: '/concierge/', changefreq: 'weekly', priority: '0.85' },
+    { path: '/about/', changefreq: 'monthly', priority: '0.8' },
+    { path: '/community/', changefreq: 'daily', priority: '0.9' },
+    { path: '/privacy/', changefreq: 'yearly', priority: '0.3' },
+    { path: '/terms/', changefreq: 'yearly', priority: '0.3' },
+  ]
+    .map(
+      (p) =>
+        `  <url>\n    <loc>${SITE_URL}${p.path}</loc>\n    <lastmod>${todayStr}</lastmod>\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>\n  </url>`
+    )
+    .join('\n\n');
+
   try {
     const posts = await fetchAllPostsMetadata();
 
@@ -107,7 +132,8 @@ export async function handler() {
       .map((post) => {
         const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(post.date) ? post.date : todayStr;
         const cleanTitle = escapeXml(post.title || '오아시스 에이전시 VIP 리포트');
-        const loc = `${SITE_URL}/?post=${encodeURIComponent(post.id)}`;
+        const slug = getPostSlug(post);
+        const loc = `${SITE_URL}/magazine/${slug}/`;
         const thumbUrl = resolveSitemapThumb(post);
         return `  <url>
     <loc>${escapeXml(loc)}</loc>
@@ -125,7 +151,6 @@ export async function handler() {
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-  <!-- Main Home Page -->
   <url>
     <loc>${SITE_URL}/</loc>
     <lastmod>${todayStr}</lastmod>
@@ -137,7 +162,10 @@ export async function handler() {
     </image:image>
   </url>
 
-  <!-- Community Individual Posts (${posts.length} live Firestore entries) -->
+${resortEntries}
+
+${staticEntries}
+
 ${postEntries}
 </urlset>
 `;
@@ -153,13 +181,18 @@ ${postEntries}
   } catch (err) {
     console.error('[Dynamic Sitemap] Failed to query Firestore:', err);
     const fallbackXml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>${SITE_URL}/</loc>
     <lastmod>${todayStr}</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
+
+${resortEntries}
+
+${staticEntries}
 </urlset>
 `;
     return {

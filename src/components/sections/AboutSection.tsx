@@ -1,9 +1,14 @@
 import React from 'react';
 import { useSite } from '../../context/SiteContext';
 import { ShieldCheck, Sparkles, Award, CheckCircle2, ChevronLeft, Landmark, Image as ImageIcon } from 'lucide-react';
+import { navigateToPath } from '../../utils/navigation';
 
-export const AboutSection: React.FC = () => {
-  const { siteConfig, activeInfoModal, setActiveInfoModal } = useSite();
+interface AboutSectionProps {
+  isStandalone?: boolean;
+}
+
+export const AboutSection: React.FC<AboutSectionProps> = ({ isStandalone = false }) => {
+  const { siteConfig, activeInfoModal, setActiveInfoModal, setActiveRoute } = useSite();
 
   const title = siteConfig.aboutTitle || 'PAGCOR · GAB · PCSO 필리핀 정부 공인\n13년 현지 직영 VIP 공식 에이전트';
   const subtitle = siteConfig.aboutSubtitle || '오아시스는 필리핀 정부 산하 PAGCOR, GAB, PCSO 정식 공인 에이전트로서 마닐라 및 클락 메이저 카지노 복합리조트와 직통 파트너십을 맺고 13년간 축적된 압도적인 현지 직영 케어 솔루션을 제공합니다.';
@@ -19,21 +24,21 @@ export const AboutSection: React.FC = () => {
     { number: siteConfig.aboutStat4Num || '24 / 7', label: siteConfig.aboutStat4Label || '한국인 베테랑 현지 상주' },
   ];
 
+  const TitleTag = isStandalone ? 'h1' : 'h2';
+
   return (
     <section id="about" className="py-12 sm:py-20 min-h-[clamp(560px,80dvh,780px)] flex flex-col justify-center bg-white text-slate-900 scroll-mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
         
-        {/* Back to Home Navigation Button (Visible when navigated via Menu) */}
-        {activeInfoModal === 'about' && (
+        {/* Back to Home Navigation Button */}
+        {(isStandalone || activeInfoModal === 'about') && (
           <div className="mb-6 flex items-center justify-between">
             <button
               type="button"
               onClick={() => {
                 setActiveInfoModal(null);
-                if (typeof window !== 'undefined') {
-                  window.history.pushState({ section: 'home' }, '', window.location.pathname);
-                  window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-                }
+                setActiveRoute({ type: 'home' });
+                navigateToPath('/', { scrollTop: true });
               }}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 font-bold text-xs transition-colors cursor-pointer"
             >
@@ -50,14 +55,14 @@ export const AboutSection: React.FC = () => {
             <span>{siteConfig.aboutBadge || 'ABOUT OASIS AGENT'}</span>
           </div>
 
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight whitespace-pre-line leading-[1.3] break-keep">
+          <TitleTag className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight whitespace-pre-line leading-[1.3] break-keep">
             {title.split('\n').map((line, idx, arr) => (
               <React.Fragment key={idx}>
                 {line}
                 {idx < arr.length - 1 && <br />}
               </React.Fragment>
             ))}
-          </h2>
+          </TitleTag>
         </div>
 
         {/* 16:9 Banner Image Container (Directly under Title - Read Only Display) */}

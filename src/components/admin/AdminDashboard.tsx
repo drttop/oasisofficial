@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { getPostPath } from '../../utils/slug';
 import { useSite } from '../../context/SiteContext';
 import { PostItem, CasinoItem, BannerSlide, PhilippineTourSpot } from '../../types';
 import { initialSiteConfig, initialBannerSlides, initialCasinos, initialPhilippineSpots } from '../../data/initialData';
@@ -6,6 +7,12 @@ import { OasisLogoHorizontal } from '../OasisLogoHorizontal';
 import { CasinoEditorModal } from './CasinoEditorModal';
 import { PhilippineSpotEditorModal } from './PhilippineSpotEditorModal';
 import { compressImageFile } from '../../utils/imageUpload';
+import {
+  triggerSiteRebuild,
+  getRebuildCooldownRemainingSec,
+  ADMIN_TOKEN_STORAGE_KEY,
+  REBUILD_SECRET_STORAGE_KEY,
+} from '../../utils/rebuildTrigger';
 import {
   X,
   Palette,
@@ -45,6 +52,7 @@ import {
   LogOut,
   ChevronUp,
   ChevronDown,
+  RefreshCw,
 } from 'lucide-react';
 
 export const AdminDashboard: React.FC = () => {
@@ -104,6 +112,29 @@ export const AdminDashboard: React.FC = () => {
   const [editingSpot, setEditingSpot] = useState<PhilippineTourSpot | null>(null);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isRebuilding, setIsRebuilding] = useState(false);
+  const [rebuildCooldownSec, setRebuildCooldownSec] = useState<number>(() =>
+    getRebuildCooldownRemainingSec()
+  );
+  const [rebuildSecretInput, setRebuildSecretInput] = useState<string>(() => {
+    try {
+      return sessionStorage.getItem(REBUILD_SECRET_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [rebuildNotice, setRebuildNotice] = useState<{
+    type: 'success' | 'info' | 'error';
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (rebuildCooldownSec <= 0) return;
+    const timer = window.setInterval(() => {
+      setRebuildCooldownSec(getRebuildCooldownRemainingSec());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [rebuildCooldownSec]);
 
   // In-app Confirmation Modal (replaces browser window.confirm which is blocked in iframes)
   const [confirmModal, setConfirmModal] = useState<{
@@ -119,7 +150,41 @@ export const AdminDashboard: React.FC = () => {
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+    setTimeout(() => setToastMessage(null), 3500);
+  };
+
+  const handleManualRebuild = async () => {
+    if (isRebuilding) return;
+    const remaining = getRebuildCooldownRemainingSec();
+    if (remaining > 0) {
+      setRebuildCooldownSec(remaining);
+      const msg = `연속 빌드 방지를 위해 ${remaining}초 후 다시 시도할 수 있습니다.`;
+      setRebuildNotice({ type: 'info', text: msg });
+      showToast(msg);
+      return;
+    }
+
+    setIsRebuilding(true);
+    try {
+      const result = await triggerSiteRebuild('admin-manual-deploy', { manual: true });
+      if (result.ok) {
+        setRebuildCooldownSec(getRebuildCooldownRemainingSec() || 45);
+        setRebuildNotice({ type: 'success', text: result.message });
+        showToast(result.message);
+      } else if (result.rateLimited) {
+        setRebuildCooldownSec(result.retryAfterSec || getRebuildCooldownRemainingSec() || 30);
+        setRebuildNotice({ type: 'info', text: result.message });
+        showToast(result.message);
+      } else if (result.skipped) {
+        setRebuildNotice({ type: 'info', text: result.message });
+        showToast(result.message);
+      } else {
+        setRebuildNotice({ type: 'error', text: result.message });
+        showToast(result.message);
+      }
+    } finally {
+      setIsRebuilding(false);
+    }
   };
 
   const handleLogin = (e: React.FormEvent) => {
@@ -128,6 +193,7 @@ export const AdminDashboard: React.FC = () => {
     if (passwordInput === correctPassword) {
       setIsAuthenticated(true);
       sessionStorage.setItem('oasis_admin_auth', 'true');
+      sessionStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, passwordInput);
       setPasswordError('');
       setPasswordInput('');
       showToast('관리자 인증에 성공하였습니다.');
@@ -139,6 +205,7 @@ export const AdminDashboard: React.FC = () => {
   const handleLogout = () => {
     setIsAuthenticated(false);
     sessionStorage.removeItem('oasis_admin_auth');
+    sessionStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
     setIsAdminOpen(false);
   };
 
@@ -314,31 +381,56 @@ export const AdminDashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center space-x-2">
-            <button
-              onClick={() => {
-                showToast('설정이 실시간으로 반영되었습니다.');
-                setIsAdminOpen(false);
-              }}
-              className="px-3.5 py-2 rounded-xl bg-[#30308A] hover:bg-[#25256e] text-white text-xs font-bold transition-all shadow cursor-pointer"
-            >
-              적용 후 사이트 보기
-            </button>
-            <button
-              onClick={handleLogout}
-              className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer border border-slate-700"
-              title="관리자 로그아웃"
-            >
-              <LogOut className="w-3.5 h-3.5 text-rose-400" />
-              <span>로그아웃</span>
-            </button>
-            <button
-              onClick={() => setIsAdminOpen(false)}
-              className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-white/10"
-              title="닫기"
-            >
-              <X className="w-5 h-5" />
-            </button>
+          <div className="flex flex-col items-end gap-1">
+            <div className="flex items-center space-x-2 flex-wrap justify-end">
+              <button
+                type="button"
+                onClick={handleManualRebuild}
+                disabled={isRebuilding || rebuildCooldownSec > 0}
+                title="새 글 발행 후 1~2분 뒤 정적 페이지와 사이트맵에 반영됩니다"
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all shadow flex items-center gap-1.5 border cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                  rebuildCooldownSec > 0
+                    ? 'bg-slate-800 text-slate-300 border-slate-700'
+                    : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400/40'
+                }`}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isRebuilding ? 'animate-spin' : ''}`} />
+                <span>
+                  {isRebuilding
+                    ? '재배포 요청 중...'
+                    : rebuildCooldownSec > 0
+                    ? `대기 중 (${rebuildCooldownSec}s)`
+                    : '검색엔진 반영(사이트 재배포)'}
+                </span>
+              </button>
+              <button
+                onClick={() => {
+                  showToast('설정이 실시간으로 반영되었습니다.');
+                  setIsAdminOpen(false);
+                }}
+                className="px-3.5 py-2 rounded-xl bg-[#30308A] hover:bg-[#25256e] text-white text-xs font-bold transition-all shadow cursor-pointer"
+              >
+                적용 후 사이트 보기
+              </button>
+              <button
+                onClick={handleLogout}
+                className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer border border-slate-700"
+                title="관리자 로그아웃"
+              >
+                <LogOut className="w-3.5 h-3.5 text-rose-400" />
+                <span>로그아웃</span>
+              </button>
+              <button
+                onClick={() => setIsAdminOpen(false)}
+                className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-white/10"
+                title="닫기"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-400 hidden sm:block">
+              새 글 발행 후 1~2분 뒤 정적 페이지와 사이트맵에 반영됩니다
+            </p>
           </div>
         </div>
 
@@ -1283,8 +1375,74 @@ export const AdminDashboard: React.FC = () => {
                 </div>
 
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  모든 커뮤니티 게시글은 고유 Dynamic URL(<code className="bg-slate-100 px-1 py-0.5 rounded text-[#30308A] font-mono">?post=ID</code>)을 가지며, 사용자가 접속하거나 구글 봇(Googlebot)이 크롤링할 때 게시글 제목, 요약문, 썸네일, 태그를 기반으로 <strong className="text-slate-800">Title, Description, Canonical URL, OpenGraph, Schema.org Article 구조화 데이터</strong>가 실시간 동적 주입됩니다.
+                  모든 커뮤니티 게시글은 고유 클린 URL(<code className="bg-slate-100 px-1 py-0.5 rounded text-[#30308A] font-mono">/magazine/{'{slug}'}/</code>)을 가지며, 사용자가 접속하거나 검색엔진이 크롤링할 때 게시글 제목, 요약문, 썸네일, 태그를 기반으로 <strong className="text-slate-800">Title, Description, Canonical URL, OpenGraph, Schema.org Article 구조화 데이터</strong>가 자동 반영됩니다.
                 </p>
+
+                {/* Static Build Hook Integration Control */}
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-bold text-slate-900">
+                        정적 HTML · 사이트맵 · RSS 자동 재배포 연동
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        새 글 발행 후 1~2분 뒤 정적 페이지와 사이트맵에 반영됩니다. (연속 호출 방지 45초 쿨다운 적용)
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleManualRebuild}
+                      disabled={isRebuilding || rebuildCooldownSec > 0}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isRebuilding ? 'animate-spin' : ''}`} />
+                      <span>
+                        {isRebuilding
+                          ? '요청 중...'
+                          : rebuildCooldownSec > 0
+                          ? `대기 (${rebuildCooldownSec}s)`
+                          : '검색엔진 반영(사이트 재배포)'}
+                      </span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+                    <label className="text-[11px] font-semibold text-slate-600 shrink-0">
+                      REBUILD_SECRET (Netlify에 설정한 경우만 입력):
+                    </label>
+                    <input
+                      type="password"
+                      value={rebuildSecretInput}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setRebuildSecretInput(val);
+                        try {
+                          if (val.trim()) {
+                            sessionStorage.setItem(REBUILD_SECRET_STORAGE_KEY, val.trim());
+                          } else {
+                            sessionStorage.removeItem(REBUILD_SECRET_STORAGE_KEY);
+                          }
+                        } catch {}
+                      }}
+                      placeholder="미설정 시 관리자 비밀번호로 자동 인증"
+                      className="flex-1 px-2.5 py-1 text-xs bg-white border border-slate-300 rounded-lg"
+                    />
+                  </div>
+
+                  {rebuildNotice && (
+                    <p
+                      className={`text-[11px] font-semibold ${
+                        rebuildNotice.type === 'success'
+                          ? 'text-emerald-700'
+                          : rebuildNotice.type === 'error'
+                          ? 'text-rose-600'
+                          : 'text-slate-600'
+                      }`}
+                    >
+                      {rebuildNotice.text}
+                    </p>
+                  )}
+                </div>
 
                 <div className="space-y-3 pt-2">
                   <span className="text-xs font-bold text-slate-800 block">
@@ -1293,7 +1451,7 @@ export const AdminDashboard: React.FC = () => {
                   
                   <div className="max-h-60 overflow-y-auto space-y-2 border border-slate-100 rounded-xl p-2 bg-slate-50">
                     {posts.map((post) => {
-                      const postUrl = typeof window !== 'undefined' ? `${window.location.origin}?post=${encodeURIComponent(post.id)}` : `?post=${post.id}`;
+                      const postUrl = typeof window !== 'undefined' ? `${window.location.origin}${getPostPath(post)}` : getPostPath(post);
                       return (
                         <div key={post.id} className="bg-white p-3 rounded-lg border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                           <div className="min-w-0 flex-1">
@@ -2219,10 +2377,21 @@ Sitemap: https://oasis46.com/sitemap.xml`}
                     커뮤니티 매거진 CMS 관리
                   </h3>
                   <p className="text-xs text-slate-500">
-                    운영자 전용 게시판 글 작성, 상단 고정 및 수정/삭제
+                    운영자 전용 게시판 글 작성·수정·삭제 시 정적 페이지가 자동 재배포됩니다. (새 글 발행 후 1~2분 뒤 정적 페이지와 사이트맵에 반영됩니다)
                   </p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={handleManualRebuild}
+                    disabled={isRebuilding || rebuildCooldownSec > 0}
+                    className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-[#E5B54F] rounded-xl text-xs font-bold flex items-center gap-1.5 shadow cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isRebuilding ? 'animate-spin' : ''}`} />
+                    <span>
+                      {rebuildCooldownSec > 0 ? `재배포 대기 (${rebuildCooldownSec}s)` : '검색엔진 반영(사이트 재배포)'}
+                    </span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {

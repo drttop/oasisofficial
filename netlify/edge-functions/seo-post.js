@@ -1,17 +1,21 @@
+import {
+  SITE_URL,
+  BRAND_NAME,
+  EDITORIAL_TEAM_NAME,
+  LEGACY_POST_ALIASES,
+  KNOWN_POST_SLUGS,
+  getPostSlug,
+  normalizeEditorialCopy,
+} from '../../src/utils/seoCore.js';
+
 const PROJECT_ID = 'bold-course-v8chg';
 const DATABASE_ID = 'app-database';
-const SITE_URL = 'https://oasis46.com';
-const BRAND_NAME = '오아시스 에이전시';
 
-const ALIAS_MAP = {
-  '0': 'promo-3',
-  '1': 'notice-1',
-  'post-1': 'notice-1',
-  '4': 'post-8',
-  'post-4': 'post-8',
-  'post-1791016734781-bbt9': 'promo-2',
-  'post-1791016351516-bgbw': 'promo-1',
-};
+const SLUG_TO_POST_ID = Object.fromEntries(
+  Object.entries(KNOWN_POST_SLUGS).map(([id, slug]) => [slug.toLowerCase(), id])
+);
+
+const STATIC_EXT_RE = /\.(?:js|mjs|css|webp|png|jpe?g|gif|svg|ico|xml|json|txt|woff2?|ttf|map|webmanifest|html)$/i;
 
 const escapeHtml = (str = '') =>
   String(str)
@@ -28,17 +32,18 @@ const decodeEntities = (text = '') =>
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&#x27;/gi, "'")
-    .replace(/&nbsp;/gi, ' ');
+    .replace(/&#39;|&#x27;/gi, "'");
 
 const cleanText = (text = '') =>
-  decodeEntities(String(text))
-    .replace(/\[[^\]]+\]/g, ' ')
-    .replace(/\*\*/g, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/[\r\n\t]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  normalizeEditorialCopy(
+    decodeEntities(String(text))
+      .replace(/\[[^\]]+\]/g, ' ')
+      .replace(/\*\*/g, '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/[\r\n\t]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+  );
 
 const getFieldValue = (field) => {
   if (!field || typeof field !== 'object') return undefined;
@@ -61,32 +66,32 @@ async function fetchSinglePostDoc(docId, signal) {
   if (!data || !data.fields) return { status: 404, post: null };
 
   const fields = data.fields;
-  const isDeleted = Boolean(getFieldValue(fields.isDeleted));
-  if (isDeleted) return { status: 404, post: null };
+  if (Boolean(getFieldValue(fields.isDeleted))) return { status: 404, post: null };
 
-  return {
-    status: 200,
-    post: {
-      id: String(data.name || docId).split('/').pop() || docId,
-      title: getFieldValue(fields.title) || '',
-      summary: getFieldValue(fields.summary) || '',
-      content: getFieldValue(fields.content) || '',
-      date: getFieldValue(fields.date) || '',
-      category: getFieldValue(fields.category) || '매거진',
-      author: getFieldValue(fields.author) || BRAND_NAME,
-      thumbnail: getFieldValue(fields.thumbnail) || '',
-      images: getFieldValue(fields.images) || [],
-    },
+  const post = {
+    id: String(data.name || docId).split('/').pop() || docId,
+    slug: getFieldValue(fields.slug) || '',
+    title: getFieldValue(fields.title) || '',
+    summary: getFieldValue(fields.summary) || '',
+    content: getFieldValue(fields.content) || '',
+    date: getFieldValue(fields.date) || '',
+    category: getFieldValue(fields.category) || '매거진',
+    author: EDITORIAL_TEAM_NAME,
+    thumbnail: getFieldValue(fields.thumbnail) || '',
+    images: getFieldValue(fields.images) || [],
   };
+  post.slug = getPostSlug(post);
+
+  return { status: 200, post };
 }
 
-async function resolvePost(rawId) {
+async function resolvePostById(rawId) {
   const trimmed = String(rawId || '').trim();
   if (!trimmed) return { post: null, definitiveNotFound: false };
 
   const lower = trimmed.toLowerCase();
   const candidates = [];
-  if (ALIAS_MAP[lower]) candidates.push(ALIAS_MAP[lower]);
+  if (LEGACY_POST_ALIASES[lower]) candidates.push(LEGACY_POST_ALIASES[lower]);
   candidates.push(trimmed);
   if (!/^(post-|promo-|notice-)/i.test(trimmed)) {
     candidates.push(`post-${trimmed}`, `promo-${trimmed}`, `notice-${trimmed}`);
@@ -109,8 +114,57 @@ async function resolvePost(rawId) {
   }
 }
 
+async function resolvePostBySlug(rawSlug) {
+  const cleanSlug = decodeURIComponent(String(rawSlug || '')).trim().toLowerCase();
+  if (!cleanSlug) return { post: null, definitiveNotFound: false };
+
+  // 1. Check known static slug -> ID map
+  const mappedId = SLUG_TO_POST_ID[cleanSlug];
+  if (mappedId) {
+    return resolvePostById(mappedId);
+  }
+
+  // 2. Scan live Firestore posts if post was published after last build
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const apiUrl = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/${DATABASE_ID}/documents/posts?pageSize=200`;
+    const res = await fetch(apiUrl, { signal: controller.signal });
+    if (!res.ok) return { post: null, definitiveNotFound: false };
+    const data = await res.json();
+    const docs = Array.isArray(data.documents) ? data.documents : [];
+    for (const d of docs) {
+      const fields = d.fields || {};
+      if (Boolean(getFieldValue(fields.isDeleted))) continue;
+      const id = String(d.name || '').split('/').pop() || '';
+      const candidate = {
+        id,
+        slug: getFieldValue(fields.slug) || '',
+        title: getFieldValue(fields.title) || '',
+        summary: getFieldValue(fields.summary) || '',
+        content: getFieldValue(fields.content) || '',
+        date: getFieldValue(fields.date) || '',
+        category: getFieldValue(fields.category) || '매거진',
+        author: EDITORIAL_TEAM_NAME,
+        thumbnail: getFieldValue(fields.thumbnail) || '',
+        images: getFieldValue(fields.images) || [],
+      };
+      const resolvedSlug = getPostSlug(candidate).toLowerCase();
+      if (resolvedSlug === cleanSlug || id.toLowerCase() === cleanSlug) {
+        candidate.slug = resolvedSlug;
+        return { post: candidate, definitiveNotFound: false };
+      }
+    }
+    return { post: null, definitiveNotFound: true };
+  } catch {
+    return { post: null, definitiveNotFound: false };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function buildArticleBodyHtml(content = '') {
-  const normalized = String(content)
+  const normalized = normalizeEditorialCopy(content)
     .replace(/<(?:br\s*\/?>|\/p>|\/div>|\/h[1-6]>|\/li>|\/tr>|hr\s*\/?>)/gi, '\n')
     .replace(/\[[^\]]+\]/g, '')
     .replace(/\*\*/g, '')
@@ -129,62 +183,80 @@ function buildArticleBodyHtml(content = '') {
 
 export default async (request, context) => {
   const url = new URL(request.url);
-  const rawPostId = url.searchParams.get('post') || url.searchParams.get('postId') || url.searchParams.get('p');
+  const pathname = url.pathname || '/';
 
-  if (!rawPostId) {
+  if (STATIC_EXT_RE.test(pathname) || pathname.startsWith('/.netlify/') || pathname.startsWith('/.well-known/')) {
     return;
   }
 
-  const [response, resolved] = await Promise.all([context.next(), resolvePost(rawPostId)]);
-  const { post, definitiveNotFound } = resolved;
+  // 1. Legacy ?post=... -> HTTP 301 Permanent Redirect to clean /magazine/{slug}/
+  const rawPostId = url.searchParams.get('post') || url.searchParams.get('postId') || url.searchParams.get('p');
+  if (rawPostId) {
+    const trimmed = rawPostId.trim();
+    const aliasedId = LEGACY_POST_ALIASES[trimmed.toLowerCase()] || trimmed;
+    if (KNOWN_POST_SLUGS[aliasedId]) {
+      return Response.redirect(`${SITE_URL}/magazine/${KNOWN_POST_SLUGS[aliasedId]}/`, 301);
+    }
+    const { post } = await resolvePostById(trimmed);
+    if (post && post.slug) {
+      return Response.redirect(`${SITE_URL}/magazine/${post.slug}/`, 301);
+    }
+    return;
+  }
 
+  // 2. Clean /magazine/{slug}/: enforce trailing slash and inject dynamic SEO for newly published posts
+  const magMatch = pathname.replace(/\/+$/, '').match(/^\/magazine\/([^/?#]+)$/);
+  if (!magMatch) {
+    return;
+  }
+
+  if (!pathname.endsWith('/') && !url.searchParams.has('edit') && !url.searchParams.has('action')) {
+    const normalizedSlug = encodeURIComponent(decodeURIComponent(magMatch[1]));
+    return Response.redirect(`${SITE_URL}/magazine/${normalizedSlug}/`, 301);
+  }
+
+  const response = await context.next();
   const contentType = response.headers.get('content-type') || '';
   if (!contentType.includes('text/html')) {
     return response;
   }
 
+  let html = await response.text();
+  const canonicalPath = `/magazine/${encodeURIComponent(decodeURIComponent(magMatch[1]))}/`;
+  if (html.includes(`href="${SITE_URL}${canonicalPath}"`)) {
+    return new Response(html, {
+      status: response.status,
+      headers: response.headers,
+    });
+  }
+
+  const { post, definitiveNotFound } = await resolvePostBySlug(magMatch[1]);
   if (!post) {
     if (!definitiveNotFound) {
-      return response;
+      return new Response(html, { status: response.status, headers: response.headers });
     }
-    let html404 = await response.text();
-    html404 = html404.replace(/<meta name="robots" content="[^"]*"\s*\/?>/i, () => '<meta name="robots" content="noindex, nofollow" />');
-    html404 = html404.replace(/<meta name="googlebot" content="[^"]*"\s*\/?>/i, () => '<meta name="googlebot" content="noindex, nofollow" />');
-    html404 = html404.replace(/<meta name="yeti" content="[^"]*"\s*\/?>/i, () => '<meta name="yeti" content="noindex, nofollow" />');
-    html404 = html404.replace(/<meta name="naverbot" content="[^"]*"\s*\/?>/i, () => '<meta name="naverbot" content="noindex, nofollow" />');
+    html = html.replace(/<meta name="robots" content="[^"]*"\s*\/?>/i, () => '<meta name="robots" content="noindex, nofollow" />');
+    html = html.replace(/<meta name="googlebot" content="[^"]*"\s*\/?>/i, () => '<meta name="googlebot" content="noindex, nofollow" />');
+    html = html.replace(/<meta name="yeti" content="[^"]*"\s*\/?>/i, () => '<meta name="yeti" content="noindex, nofollow" />');
+    html = html.replace(/<meta name="naverbot" content="[^"]*"\s*\/?>/i, () => '<meta name="naverbot" content="noindex, nofollow" />');
     const headers404 = new Headers(response.headers);
     headers404.set('content-type', 'text/html; charset=utf-8');
     headers404.set('x-robots-tag', 'noindex, nofollow');
-    return new Response(html404, { status: 404, headers: headers404 });
+    return new Response(html, { status: 404, headers: headers404 });
   }
 
-  let html = await response.text();
-
-  const postUrl = `${SITE_URL}/?post=${encodeURIComponent(post.id)}`;
+  const postUrl = `${SITE_URL}/magazine/${post.slug}/`;
   const fullTitle = `${post.title || 'VIP 리포트'} | ${BRAND_NAME}`;
   const cleanDescSource = cleanText(post.summary) || cleanText(post.content);
   const fullDesc = (cleanDescSource || `${post.title} - ${BRAND_NAME}`).slice(0, 160);
 
-  let ogImage = '';
+  let ogImage = `${SITE_URL}/logo.jpg`;
   const candidateImg =
     (post.thumbnail && !post.thumbnail.startsWith('data:') ? post.thumbnail : '') ||
     (Array.isArray(post.images) ? post.images.find((u) => typeof u === 'string' && !u.startsWith('data:')) : '') ||
     '';
-  if (typeof candidateImg === 'string' && candidateImg) {
-    if (candidateImg.startsWith('/')) {
-      ogImage = `${SITE_URL}${candidateImg}`;
-    } else if (/^https?:\/\//i.test(candidateImg)) {
-      ogImage = candidateImg;
-    }
-  }
-  if (!ogImage) {
-    const escapedId = post.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const postMapMatch = html.match(new RegExp(`'${escapedId}':\\s*\\{[\\s\\S]*?image:\\s*'([^']+)'`));
-    if (postMapMatch && postMapMatch[1] && /^https?:\/\//i.test(postMapMatch[1])) {
-      ogImage = postMapMatch[1];
-    } else {
-      ogImage = `${SITE_URL}/logo.jpg`;
-    }
+  if (candidateImg) {
+    ogImage = candidateImg.startsWith('/') ? `${SITE_URL}${candidateImg}` : candidateImg;
   }
 
   const safeTitle = escapeHtml(fullTitle);
@@ -210,16 +282,11 @@ export default async (request, context) => {
       '@context': 'https://schema.org',
       '@graph': [
         {
-          '@type': 'Organization',
+          '@type': ['Organization', 'TravelAgency'],
           '@id': `${SITE_URL}/#organization`,
           name: BRAND_NAME,
           url: `${SITE_URL}/`,
-          logo: {
-            '@type': 'ImageObject',
-            '@id': `${SITE_URL}/#logo`,
-            url: `${SITE_URL}/logo.jpg`,
-            caption: `${BRAND_NAME} 공식 로고`,
-          },
+          logo: { '@type': 'ImageObject', '@id': `${SITE_URL}/#logo`, url: `${SITE_URL}/logo.jpg`, caption: `${BRAND_NAME} 공식 로고` },
         },
         {
           '@type': 'WebSite',
@@ -229,7 +296,7 @@ export default async (request, context) => {
           publisher: { '@id': `${SITE_URL}/#organization` },
         },
         {
-          '@type': 'BlogPosting',
+          '@type': ['Article', 'BlogPosting'],
           '@id': `${postUrl}#article`,
           headline: post.title,
           articleSection: post.category || '매거진',
@@ -238,9 +305,17 @@ export default async (request, context) => {
           datePublished: isoDate,
           dateModified: isoDate,
           isPartOf: { '@id': `${SITE_URL}/#website` },
-          author: { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: post.author || BRAND_NAME },
+          author: { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: EDITORIAL_TEAM_NAME },
           publisher: { '@id': `${SITE_URL}/#organization` },
           mainEntityOfPage: { '@type': 'WebPage', '@id': postUrl },
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: '홈', item: `${SITE_URL}/` },
+            { '@type': 'ListItem', position: 2, name: '커뮤니티 매거진', item: `${SITE_URL}/community/` },
+            { '@type': 'ListItem', position: 3, name: post.title, item: postUrl },
+          ],
         },
       ],
     },
@@ -248,30 +323,29 @@ export default async (request, context) => {
     2
   ).replace(/<\/script/gi, '<\\/script');
 
-  html = html.replace(
-    /<script type="application\/ld\+json">[\s\S]*?<\/script>/i,
-    () => `<script type="application/ld+json">\n${articleJsonLd}\n    </script>`
-  );
+  html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/i, () => `<script type="application/ld+json">\n${articleJsonLd}\n    </script>`);
 
   const articleBodyHtml = buildArticleBodyHtml(post.content || post.summary);
   const ssrArticleBlock = `<!-- SSR_ROOT_START -->
-      <div style="min-height:100vh;background-color:#ffffff;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,system-ui,Roboto,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;">
+      <div style="min-height:100vh;background-color:#ffffff;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,'Pretendard','Noto Sans KR',sans-serif;">
         <header style="height:64px;background-color:#020617;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:space-between;padding:0 16px;">
           <a href="${SITE_URL}/" style="display:flex;align-items:center;text-decoration:none;color:#ffffff;font-weight:800;">
-            <img src="/images/oasis_header_logo.webp" alt="${BRAND_NAME}" width="160" height="34" style="height:32px;width:auto;object-fit:contain;" />
+            <img src="/images/oasis_header_logo.webp" alt="${BRAND_NAME} 공식 로고" width="160" height="34" style="height:32px;width:auto;object-fit:contain;" />
           </a>
-          <a href="${SITE_URL}/#community" style="font-size:13px;font-weight:700;color:#E5B54F;text-decoration:none;">커뮤니티 전체보기</a>
+          <a href="${SITE_URL}/community/" style="font-size:13px;font-weight:700;color:#E5B54F;text-decoration:none;">커뮤니티 전체보기</a>
         </header>
         <main style="max-width:860px;margin:0 auto;padding:36px 20px 64px;">
-          <div style="font-size:13px;font-weight:700;color:#30308A;margin-bottom:10px;">${escapeHtml(post.category || '매거진')}${post.date ? ` · ${escapeHtml(post.date)}` : ''}</div>
+          <div style="font-size:13px;font-weight:700;color:#30308A;margin-bottom:10px;">${escapeHtml(post.category || '매거진')}${post.date ? ` · ${escapeHtml(post.date)}` : ''} · 작성: ${escapeHtml(EDITORIAL_TEAM_NAME)}</div>
           <h1 style="font-size:28px;font-weight:800;line-height:1.35;color:#0f172a;margin:0 0 18px;word-break:keep-all;">${escapeHtml(post.title)}</h1>
           <p style="font-size:16px;font-weight:500;line-height:1.65;color:#475569;margin:0 0 24px;">${safeDesc}</p>
           <article>
 ${articleBodyHtml}
           </article>
-          <nav style="margin-top:36px;padding-top:20px;border-top:1px solid #e2e8f0;display:flex;gap:16px;font-size:14px;">
+          <nav style="margin-top:36px;padding-top:20px;border-top:1px solid #e2e8f0;display:flex;flex-wrap:wrap;gap:16px;font-size:14px;">
             <a href="${SITE_URL}/" style="color:#30308A;font-weight:700;text-decoration:none;">오아시스 에이전시 메인으로</a>
-            <a href="${SITE_URL}/#community" style="color:#475569;text-decoration:none;">커뮤니티 목록</a>
+            <a href="${SITE_URL}/resorts/okada-manila/" style="color:#30308A;text-decoration:none;">오카다 마닐라 가이드</a>
+            <a href="${SITE_URL}/resorts/solaire/" style="color:#30308A;text-decoration:none;">솔레어 리조트 가이드</a>
+            <a href="${SITE_URL}/community/" style="color:#475569;text-decoration:none;">커뮤니티 목록</a>
           </nav>
         </main>
       </div>
@@ -284,7 +358,7 @@ ${articleBodyHtml}
   newHeaders.set('cache-control', 'public, max-age=0, must-revalidate');
 
   return new Response(html, {
-    status: response.status,
+    status: 200,
     headers: newHeaders,
   });
 };

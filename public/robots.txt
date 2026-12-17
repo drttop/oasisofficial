@@ -1,50 +1,10 @@
 User-agent: *
 Allow: /
-Allow: /*?post=*
-Allow: /favicon.ico
-Allow: /favicon*.png
-Allow: /site.webmanifest
-Allow: /rss.xml
-Allow: /feed.xml
-Allow: /*.ico
-Allow: /*.png
-
-User-agent: Googlebot
-Allow: /
-Allow: /*?post=*
-
-User-agent: Googlebot-Favicon
-Allow: /
-Allow: /favicon.ico
-Allow: /favicon*.png
-Allow: /site.webmanifest
-Allow: /*.ico
-Allow: /*.png
-
-User-agent: Googlebot-Image
-Allow: /
-Allow: /*.jpg
-Allow: /*.jpeg
-Allow: /*.png
-Allow: /*.webp
-Allow: /*.ico
-Allow: /*.svg
-Allow: /site.webmanifest
 
 User-agent: Yeti
 Allow: /
-Allow: /*?post=*
-Allow: /rss.xml
-Allow: /feed.xml
 
-User-agent: NaverBot
+User-agent: Googlebot
 Allow: /
-Allow: /*?post=*
-Allow: /rss.xml
-Allow: /feed.xml
-
-User-agent: Daumoa
-Allow: /
-Allow: /*?post=*
 
 Sitemap: https://oasis46.com/sitemap.xml

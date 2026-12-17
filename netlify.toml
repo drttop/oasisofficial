@@ -4,7 +4,7 @@
   functions = "netlify/functions"
 
 [[edge_functions]]
-  path = "/"
+  path = "/*"
   function = "seo-post"
 
 [[redirects]]
@@ -47,8 +47,8 @@
 
 [[redirects]]
   from = "/*"
-  to = "/404.html"
-  status = 404
+  to = "/index.html"
+  status = 200
 
 # Global Security Headers (Clickjacking, MIME Sniffing, Referrer-Policy, HSTS)
 [[headers]]

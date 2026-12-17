@@ -1,5 +1,6 @@
 import React from 'react';
 import { PostMapLocation } from '../types';
+import { getPostPath, normalizeEditorialCopy } from './slug';
 
 /**
  * Utilities for parsing and rendering post body content with:
@@ -169,7 +170,7 @@ export function getMapTag(placeName: string, address?: string): string {
  */
 export function stripFormattingTags(content: string): string {
   if (!content) return '';
-  return content
+  return normalizeEditorialCopy(content)
     // Remove HTML tags (tables, div, span, etc.)
     .replace(/<[^>]+>/g, ' ')
     .replace(/&amp;/gi, '&')
@@ -475,7 +476,7 @@ export const FormattedPostContent: React.FC<{
  */
 export function createViewerPhotoHtml(photoIndex: number, imageUrl: string, caption?: string): string {
   const photoNum = photoIndex + 1;
-  const cleanAlt = caption ? caption.trim() : `마닐라 오아시스 공식 VIP 매거진 상세 사진 ${photoNum}`;
+  const cleanAlt = caption ? caption.trim() : `필리핀 마닐라 클락 오아시스 VIP 리조트 공식 매거진 사진 ${photoNum}`;
   return `<figure class="oasis-viewer-photo my-4 sm:my-8 w-full max-w-full lg:max-w-[760px] mx-auto text-center flex flex-col items-center justify-center bg-transparent">
     <img src="${imageUrl}" alt="${cleanAlt}" class="oasis-post-gallery-img h-auto max-h-none lg:max-h-[850px] object-contain mx-auto rounded-xl sm:rounded-2xl transition-all duration-300 w-full lg:w-auto max-w-full block bg-transparent" style="background-color: transparent;" loading="lazy" decoding="async" onload="if(this.naturalHeight>this.naturalWidth){this.classList.add('is-portrait');if(this.parentElement)this.parentElement.classList.add('is-portrait');}" />
     ${caption ? `<figcaption class="text-xs sm:text-sm text-slate-500 mt-2 px-4 text-center font-medium">${caption}</figcaption>` : ''}
@@ -507,9 +508,9 @@ export function createViewerMapHtml(title: string, address?: string, query?: str
  */
 export function createViewerPostLinkHtml(postId: string, title: string, category?: string): string {
   const safeTitle = (title || '추천 매거진 리포트').replace(/"/g, '&quot;');
-  const safePostId = encodeURIComponent(postId.trim());
+  const cleanHref = getPostPath(postId.trim());
   return `<div class="oasis-post-link-card my-5 p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-slate-50 via-indigo-50/25 to-amber-50/20 border border-indigo-100/90 shadow-2xs hover:shadow-md transition-all max-w-[760px] mx-auto not-prose">
-    <a href="?post=${safePostId}#community" data-post-id="${postId.trim()}" class="flex items-center gap-3.5 text-inherit no-underline group cursor-pointer" title="${safeTitle} 읽어보기">
+    <a href="${cleanHref}" data-post-id="${postId.trim()}" class="flex items-center gap-3.5 text-inherit no-underline group cursor-pointer" title="${safeTitle} 읽어보기">
       <div class="w-11 h-11 sm:w-13 sm:h-13 rounded-xl bg-[#30308A] text-white flex items-center justify-center font-black shrink-0 shadow-xs group-hover:scale-105 transition-transform">
         <span class="text-xs font-bold font-montserrat tracking-tight text-[#E5B54F]">VIP</span>
       </div>
@@ -735,8 +736,10 @@ export function postContentToHtml(
 ): string {
   if (!content) return '<p><br></p>';
 
+  const normalizedContent = isEditorMode ? content : normalizeEditorialCopy(content);
+
   // 1. Process inline Photo tags [사진1] ~ [사진6] (including when wrapped in paragraphs)
-  let processed = content.replace(
+  let processed = normalizedContent.replace(
     /(?:<p[^>]*>\s*)?\[(?:사진|이미지|image|IMAGE)[_\s]*([1-9][0-9]*)\](?:\s*<\/p>)?/gi,
     (match, p1) => {
       const photoNum = parseInt(p1, 10);

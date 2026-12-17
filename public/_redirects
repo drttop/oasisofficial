@@ -5,4 +5,4 @@
 /feed.xml  /.netlify/functions/rss  200!
 /robots.txt  /robots.txt  200
 /  /index.html  200
-/*  /404.html  404
+/*  /index.html  200

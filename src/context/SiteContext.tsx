@@ -10,6 +10,7 @@ import {
   PostItem,
   InquiryLead,
   FAQItem,
+  AppRouteView,
 } from '../types';
 import {
   initialSiteConfig,
@@ -22,6 +23,14 @@ import {
   initialInquiryLeads,
 } from '../data/initialData';
 import { findPostByIdOrAlias } from '../utils/seo';
+import { parsePathnameToRoute } from '../utils/navigation';
+import { triggerSiteRebuild } from '../utils/rebuildTrigger';
+import {
+  generatePostSlug,
+  getPostSlug,
+  normalizeEditorialAuthor,
+  resolvePostIdFromSlug,
+} from '../utils/slug';
 
 interface SiteContextType {
   connectedDatabaseId: string;
@@ -87,7 +96,10 @@ interface SiteContextType {
   
   activeInfoModal: 'about' | 'process' | 'community' | null;
   setActiveInfoModal: (modal: 'about' | 'process' | 'community' | null) => void;
-  
+
+  activeRoute: AppRouteView;
+  setActiveRoute: (route: AppRouteView) => void;
+
   activeSection: string;
   setActiveSection: (section: string) => void;
   
@@ -336,6 +348,8 @@ export const sanitizePosts = (items: PostItem[]): PostItem[] => {
       return {
         ...p,
         category,
+        slug: getPostSlug(p),
+        author: normalizeEditorialAuthor(p.author),
       };
     });
 };
@@ -453,15 +467,36 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isInquiryModalOpen, setIsInquiryModalOpen] = useState(false);
+  const [activeRoute, setActiveRoute] = useState<AppRouteView>(() => {
+    if (typeof window === 'undefined') return { type: 'home' };
+    const parsed = parsePathnameToRoute(window.location.pathname, window.location.search);
+    if (parsed.type === 'home') {
+      const hash = window.location.hash;
+      if (hash === '#about') return { type: 'about' };
+      if (hash === '#process') return { type: 'concierge' };
+      if (hash === '#community') return { type: 'community' };
+    }
+    return parsed;
+  });
+
   const [selectedPost, setSelectedPost] = useState<PostItem | null>(() => {
     if (typeof window === 'undefined') return null;
     try {
+      const parsed = parsePathnameToRoute(window.location.pathname, window.location.search);
       const params = new URLSearchParams(window.location.search);
-      const targetPostId = params.get('post') || params.get('postId') || params.get('p') || (window.location.hash.startsWith('#post-') ? window.location.hash.replace('#post-', '') : null);
-      if (targetPostId) {
+      const targetKey =
+        parsed.type === 'magazine'
+          ? parsed.slug
+          : params.get('post') ||
+            params.get('postId') ||
+            params.get('p') ||
+            (window.location.hash.startsWith('#post-')
+              ? window.location.hash.replace('#post-', '')
+              : null);
+      if (targetKey) {
         const saved = localStorage.getItem(STORAGE_KEYS.POSTS);
         const postsList: PostItem[] = saved ? JSON.parse(saved) : initialPosts;
-        return findPostByIdOrAlias(postsList, targetPostId) || null;
+        return findPostByIdOrAlias(postsList, targetKey) || null;
       }
     } catch {
       // fallback
@@ -469,22 +504,26 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return null;
   });
 
-  // Tracks whether an explicit ?post= URL parameter is still resolving from Firestore
-  // Prevents flashing the Home Page or overwriting canonical URL to "/" while fetching a newly published post
+  // Tracks whether an explicit /magazine/:slug or ?post= URL parameter is still resolving from Firestore
   const [isResolvingUrlPost, setIsResolvingUrlPost] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     try {
+      const parsed = parsePathnameToRoute(window.location.pathname, window.location.search);
       const params = new URLSearchParams(window.location.search);
-      const targetPostId =
-        params.get('post') ||
-        params.get('postId') ||
-        params.get('p') ||
-        (window.location.hash.startsWith('#post-') ? window.location.hash.replace('#post-', '') : null);
-      if (!targetPostId) return false;
+      const targetKey =
+        parsed.type === 'magazine'
+          ? parsed.slug
+          : params.get('post') ||
+            params.get('postId') ||
+            params.get('p') ||
+            (window.location.hash.startsWith('#post-')
+              ? window.location.hash.replace('#post-', '')
+              : null);
+      if (!targetKey) return false;
 
       const saved = localStorage.getItem(STORAGE_KEYS.POSTS);
       const postsList: PostItem[] = saved ? JSON.parse(saved) : initialPosts;
-      return !findPostByIdOrAlias(postsList, targetPostId);
+      return !findPostByIdOrAlias(postsList, targetKey);
     } catch {
       return false;
     }
@@ -492,6 +531,10 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [selectedCasino, setSelectedCasino] = useState<CasinoItem | null>(null);
   const [activeInfoModal, setActiveInfoModal] = useState<'about' | 'process' | 'community' | null>(() => {
     if (typeof window === 'undefined') return null;
+    const parsed = parsePathnameToRoute(window.location.pathname, window.location.search);
+    if (parsed.type === 'about') return 'about';
+    if (parsed.type === 'concierge') return 'process';
+    if (parsed.type === 'community') return 'community';
     const hash = window.location.hash;
     if (hash === '#about') return 'about';
     if (hash === '#process') return 'process';
@@ -741,25 +784,29 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return val;
   };
 
-  // Instant single-post resolution for direct ?post= URLs (renders within ~200ms without waiting for 13.7MB full collection)
+  // Instant single-post resolution for direct /magazine/:slug or legacy ?post= URLs
   const singlePostResolvedRef = useRef(false);
   useEffect(() => {
     if (typeof window === 'undefined' || singlePostResolvedRef.current) return;
+    const parsedRoute = parsePathnameToRoute(window.location.pathname, window.location.search);
     const params = new URLSearchParams(window.location.search);
-    const targetPostId =
-      params.get('post') ||
-      params.get('postId') ||
-      params.get('p') ||
-      (window.location.hash.startsWith('#post-') ? window.location.hash.replace('#post-', '') : null);
+    const targetPostKey =
+      parsedRoute.type === 'magazine'
+        ? parsedRoute.slug
+        : params.get('post') ||
+          params.get('postId') ||
+          params.get('p') ||
+          (window.location.hash.startsWith('#post-') ? window.location.hash.replace('#post-', '') : null);
 
-    if (!targetPostId) {
+    if (!targetPostKey) {
       setIsResolvingUrlPost(false);
       return;
     }
 
     singlePostResolvedRef.current = true;
-    const cleanId = String(targetPostId).trim();
+    const cleanId = String(targetPostKey).trim();
     const lowerId = cleanId.toLowerCase();
+    const mappedSlugId = resolvePostIdFromSlug(cleanId);
     const restAliases: Record<string, string> = {
       '0': 'promo-3',
       '4': 'post-8',
@@ -767,8 +814,10 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
       'post-1791016734781-bbt9': 'promo-2',
       'post-1791016351516-bgbw': 'promo-1',
     };
-    const rawCandidates = [cleanId];
-    if (restAliases[lowerId]) rawCandidates.unshift(restAliases[lowerId]);
+    const rawCandidates: string[] = [];
+    if (mappedSlugId) rawCandidates.push(mappedSlugId);
+    if (restAliases[lowerId]) rawCandidates.push(restAliases[lowerId]);
+    rawCandidates.push(cleanId);
     if (!/^(post-|promo-|notice-)/i.test(cleanId)) {
       rawCandidates.push(`post-${cleanId}`, `promo-${cleanId}`);
     } else if (cleanId.startsWith('post-')) {
@@ -792,11 +841,12 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (decoded.isDeleted) continue;
             const resolvedPost: PostItem = {
               id: docId,
+              slug: decoded.slug || undefined,
               title: decoded.title || '',
               summary: decoded.summary || '',
               content: decoded.content || '',
               category: decoded.category === 'VIP매거진' || decoded.category === '커뮤니티' ? '매거진' : (decoded.category || '매거진'),
-              author: decoded.author || '오아시스 VIP',
+              author: normalizeEditorialAuthor(decoded.author),
               date: decoded.date || '',
               thumbnail: decoded.thumbnail || (Array.isArray(decoded.images) && decoded.images[0]) || '',
               images: Array.isArray(decoded.images) ? decoded.images : (decoded.thumbnail ? [decoded.thumbnail] : []),
@@ -806,9 +856,11 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
               mapLocation: decoded.mapLocation || undefined,
               createdAt: decoded.createdAt || 0,
             };
+            resolvedPost.slug = getPostSlug(resolvedPost);
 
             if (!isCancelled) {
               setSelectedPost(resolvedPost);
+              setActiveRoute({ type: 'magazine', slug: resolvedPost.slug });
               setPostsState((prev) => {
                 const exists = prev.some((p) => String(p.id) === String(resolvedPost.id));
                 const next = exists
@@ -825,7 +877,7 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.warn('[PostURL] Instant single post REST resolve fallback:', err);
       }
 
-      // Fallback: wait for full refreshCloudData if direct doc ID wasn't found (e.g. alias)
+      // Fallback: load full cloud posts to resolve newly published slugs not in static map
       await refreshCloudData(true);
       if (!isCancelled) {
         setIsResolvingUrlPost(false);
@@ -974,13 +1026,14 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
     const hasPostInUrl =
+      window.location.pathname.startsWith('/magazine/') ||
       window.location.search.includes('post=') ||
       window.location.search.includes('postId=') ||
       window.location.search.includes('p=');
-    if (isAdminOpen || activeInfoModal === 'community' || selectedPost || hasPostInUrl) {
+    if (isAdminOpen || activeInfoModal === 'community' || activeRoute.type === 'community' || selectedPost || hasPostInUrl) {
       refreshCloudData(true);
     }
-  }, [isAdminOpen, activeInfoModal, selectedPost?.id]);
+  }, [isAdminOpen, activeInfoModal, activeRoute.type, selectedPost?.id]);
 
   // Serializes posts for browser storage with strict quota protection while preserving complete images for active post
   const serializePostsForStorage = (postsList: PostItem[]): string => {
@@ -1205,12 +1258,17 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ? post.viewCount
       : 392;
 
-    const newPost: PostItem = {
+    const baseNewPost: PostItem = {
       ...post,
       id: newId,
+      author: normalizeEditorialAuthor(post.author),
       viewCount: initialViews,
       date: dateStr,
       createdAt: timestamp,
+    };
+    const newPost: PostItem = {
+      ...baseNewPost,
+      slug: generatePostSlug(baseNewPost),
     };
 
     // Immediate local update with proper sorting (pinned first, then date / createdAt desc)
@@ -1237,6 +1295,9 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (err) {
       console.warn('Firestore write notice:', err);
     }
+
+    // Async static HTML / sitemap.xml / rss.xml rebuild (non-blocking)
+    void triggerSiteRebuild(`post-create:${newPost.slug || newId}`).catch(() => {});
 
     return newPost;
   };
@@ -1270,6 +1331,9 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (err) {
       console.warn('Firestore update notice:', err);
     }
+
+    // Async static HTML / sitemap.xml / rss.xml rebuild (non-blocking)
+    void triggerSiteRebuild(`post-update:${id}`).catch(() => {});
   };
 
   const deletePost = async (id: string) => {
@@ -1303,6 +1367,9 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (err) {
       console.warn('Firestore delete notice:', err);
     }
+
+    // Async static HTML / sitemap.xml / rss.xml rebuild (non-blocking)
+    void triggerSiteRebuild(`post-delete:${id}`).catch(() => {});
   };
 
   // Purely client-side post view count tracking — zero Firestore write operations
@@ -1709,6 +1776,8 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSelectedCasino,
         activeInfoModal,
         setActiveInfoModal,
+        activeRoute,
+        setActiveRoute,
         activeSection,
         setActiveSection,
         connectedDatabaseId: ACTIVE_FIRESTORE_DB_ID,

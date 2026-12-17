@@ -1,7 +1,13 @@
+import {
+  SITE_URL,
+  BRAND_NAME,
+  EDITORIAL_TEAM_NAME,
+  getPostSlug,
+  normalizeEditorialCopy,
+} from '../../src/utils/seoCore.js';
+
 const PROJECT_ID = 'bold-course-v8chg';
 const DATABASE_ID = 'app-database';
-const SITE_URL = 'https://oasis46.com';
-const BRAND_NAME = '오아시스 에이전시';
 
 const escapeXml = (str = '') =>
   String(str)
@@ -12,20 +18,21 @@ const escapeXml = (str = '') =>
     .replace(/'/g, '&apos;');
 
 const cleanText = (text = '') =>
-  String(text)
-    .replace(/&amp;/gi, '&')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&#x27;/gi, "'")
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/\[[^\]]+\]/g, ' ')
-    .replace(/\*\*/g, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/[\r\n\t]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  normalizeEditorialCopy(
+    String(text)
+      .replace(/&amp;/gi, '&')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&#x27;/gi, "'")
+      .replace(/\[[^\]]+\]/g, ' ')
+      .replace(/\*\*/g, '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/[\r\n\t]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+  );
 
 const getFieldValue = (field) => {
   if (!field || typeof field !== 'object') return undefined;
@@ -55,6 +62,7 @@ async function fetchAllPosts() {
   do {
     const params = new URLSearchParams();
     params.set('pageSize', '200');
+    params.append('mask.fieldPaths', 'slug');
     params.append('mask.fieldPaths', 'title');
     params.append('mask.fieldPaths', 'summary');
     params.append('mask.fieldPaths', 'content');
@@ -79,12 +87,12 @@ async function fetchAllPosts() {
       for (const doc of data.documents) {
         const id = String(doc.name || '').split('/').pop() || '';
         const fields = doc.fields || {};
+        const slug = getFieldValue(fields.slug) || '';
         const title = getFieldValue(fields.title) || '';
         const summary = getFieldValue(fields.summary) || '';
         const content = getFieldValue(fields.content) || '';
         const date = getFieldValue(fields.date) || '';
         const category = getFieldValue(fields.category) || '매거진';
-        const author = getFieldValue(fields.author) || BRAND_NAME;
         const isDeleted = Boolean(getFieldValue(fields.isDeleted));
         const isPinned = Boolean(getFieldValue(fields.isPinned));
         const createdAt = Number(getFieldValue(fields.createdAt) || 0);
@@ -93,7 +101,7 @@ async function fetchAllPosts() {
           continue;
         }
 
-        posts.push({ id, title, summary, content, date, category, author, isPinned, createdAt });
+        posts.push({ id, slug, title, summary, content, date, category, isPinned, createdAt });
       }
     }
 
@@ -119,20 +127,19 @@ export async function handler() {
 
     const itemsXml = posts
       .map((post) => {
-        const link = `${SITE_URL}/?post=${encodeURIComponent(post.id)}`;
+        const slug = getPostSlug(post);
+        const link = `${SITE_URL}/magazine/${slug}/`;
         const rawDesc = cleanText(post.summary) || cleanText(post.content);
         const desc = rawDesc.slice(0, 400) || `${post.title} - ${BRAND_NAME}`;
         const pubDate = toRfc822(post.date, post.createdAt);
-
-        const authorName = (post.author || BRAND_NAME).replace(/[()<>]/g, '').trim() || BRAND_NAME;
 
         return `    <item>
       <title>${escapeXml(post.title || '오아시스 VIP 리포트')}</title>
       <link>${escapeXml(link)}</link>
       <guid isPermaLink="true">${escapeXml(link)}</guid>
       <category>${escapeXml(post.category || '매거진')}</category>
-      <author>${escapeXml(`vip@oasis-agent.com (${authorName})`)}</author>
-      <dc:creator>${escapeXml(authorName)}</dc:creator>
+      <author>${escapeXml(`tony530421@gmail.com (${EDITORIAL_TEAM_NAME})`)}</author>
+      <dc:creator>${escapeXml(EDITORIAL_TEAM_NAME)}</dc:creator>
       <pubDate>${pubDate}</pubDate>
       <description>${escapeXml(desc)}</description>
     </item>`;

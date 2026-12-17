@@ -14,15 +14,27 @@ import {
   Percent,
   FileText,
 } from 'lucide-react';
-import { getPostUrl } from '../../utils/seo';
+import { getPostPath, getPostSlug, normalizeEditorialAuthor } from '../../utils/slug';
+import { navigateToPath } from '../../utils/navigation';
 import { isMapInContent, stripFormattingTags } from '../../utils/postContent';
 import { getResponsiveImageProps } from '../../utils/imageOptimizer';
 import { initialPosts } from '../../data/initialData';
 
 const POSTS_PER_PAGE = 6;
 
-export const PromotionSection: React.FC = () => {
-  const { posts, setSelectedPost, incrementPostView, siteConfig, setActiveInfoModal } = useSite();
+interface PromotionSectionProps {
+  isStandalone?: boolean;
+}
+
+export const PromotionSection: React.FC<PromotionSectionProps> = ({ isStandalone = false }) => {
+  const {
+    posts,
+    setSelectedPost,
+    incrementPostView,
+    siteConfig,
+    setActiveInfoModal,
+    setActiveRoute,
+  } = useSite();
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [currentPage, setCurrentPage] = useState<number>(1);
 
@@ -65,21 +77,21 @@ export const PromotionSection: React.FC = () => {
   };
 
   const handleOpenPost = (post: PostItem) => {
+    const slug = getPostSlug(post);
     incrementPostView(post.id);
     if (typeof window !== 'undefined') {
       try {
         sessionStorage.setItem('oasis_current_board', 'promotion');
         sessionStorage.setItem('oasis_last_post_category', post.category);
-        window.history.replaceState(
-          { section: 'promotion', originSection: 'promotion' },
-          '',
-          `${window.location.pathname}#promotion`
-        );
       } catch {}
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
+    setActiveInfoModal(null);
+    setActiveRoute({ type: 'magazine', slug });
     setSelectedPost(post);
+    navigateToPath(getPostPath(post), { scrollTop: true });
   };
+
+  const promoTitle = siteConfig.promotionTitle || '오아시스 VIP 특별 프로모션';
 
   return (
     <section id="promotion" className="py-10 sm:py-20 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 text-white scroll-mt-20 relative overflow-hidden">
@@ -88,15 +100,38 @@ export const PromotionSection: React.FC = () => {
       <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-[#30308A]/15 rounded-full blur-3xl pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        {isStandalone && (
+          <div className="mb-6 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveInfoModal(null);
+                setActiveRoute({ type: 'home' });
+                navigateToPath('/', { scrollTop: true });
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>메인 화면으로 돌아가기</span>
+            </button>
+          </div>
+        )}
+
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-2 mb-6 sm:mb-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wider text-[#E5B54F] bg-[#E5B54F]/10 border border-[#E5B54F]/20 uppercase font-montserrat">
             <Sparkles className="w-3.5 h-3.5 text-[#E5B54F]" />
             <span>{siteConfig.promotionBadge || 'EXCLUSIVE PROMOTIONS & EVENTS'}</span>
           </div>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-snug">
-            {siteConfig.promotionTitle || '오아시스 VIP 특별 프로모션'}
-          </h2>
+          {isStandalone ? (
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-snug">
+              {promoTitle}
+            </h1>
+          ) : (
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-snug">
+              {promoTitle}
+            </h2>
+          )}
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed text-balance mx-auto">
             {siteConfig.promotionSubtitle ||
               '특급 호텔 스위트룸 무료 숙박 바우처, 항공권 페이백, 롤링 1.5% 정산 등 오아시스 VIP 회원님만의 한정 혜택을 확인하세요.'}
@@ -140,7 +175,7 @@ export const PromotionSection: React.FC = () => {
                 return (
                   <a
                     key={post.id}
-                    href={getPostUrl(post.id)}
+                    href={getPostPath(post)}
                     onClick={(e) => {
                       e.preventDefault();
                       handleOpenPost(post);
@@ -157,7 +192,7 @@ export const PromotionSection: React.FC = () => {
                             600,
                             '(max-width: 640px) 380px, (max-width: 1024px) 50vw, 380px'
                           )}
-                          alt={post.title}
+                          alt={`${post.title} — 오아시스 VIP 프로모션 안내 이미지`}
                           loading="lazy"
                           decoding="async"
                           width={600}
@@ -239,7 +274,7 @@ export const PromotionSection: React.FC = () => {
                           </span>
                           <span className="hidden min-[400px]:inline text-slate-600">·</span>
                           <span className="hidden min-[400px]:inline truncate max-w-[60px] sm:max-w-[90px]">
-                            {post.author}
+                            {normalizeEditorialAuthor(post.author)}
                           </span>
                         </div>
 
@@ -296,21 +331,20 @@ export const PromotionSection: React.FC = () => {
 
             {/* Direct Link to Community & Magazine */}
             <div className="mt-12 sm:mt-16 text-center">
-              <button
-                type="button"
-                onClick={() => {
+              <a
+                href="/community/"
+                onClick={(e) => {
+                  e.preventDefault();
                   setActiveInfoModal('community');
-                  if (typeof window !== 'undefined') {
-                    window.history.pushState({ section: 'community' }, '', `${window.location.pathname}#community`);
-                    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-                  }
+                  setActiveRoute({ type: 'community' });
+                  navigateToPath('/community/', { scrollTop: true });
                 }}
-                className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#30308A] to-[#1E1E4F] hover:from-[#3d3dc2] hover:to-[#28286a] text-white font-bold text-xs sm:text-sm shadow-xl hover:shadow-2xl hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer border border-white/10"
+                className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#30308A] to-[#1E1E4F] hover:from-[#3d3dc2] hover:to-[#28286a] text-white font-bold text-xs sm:text-sm shadow-xl hover:shadow-2xl hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer border border-white/10 no-underline"
               >
                 <FileText className="w-4 h-4 text-[#E5B54F]" />
-                <span>오아시스 커뮤니티 & 매거진 전체보기</span>
+                <span>오아시스 커뮤니티 &amp; 매거진 전체보기</span>
                 <ChevronRight className="w-4 h-4 text-[#E5B54F]" />
-              </button>
+              </a>
             </div>
           </>
         )}

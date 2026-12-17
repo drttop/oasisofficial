@@ -8,15 +8,21 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  ChevronLeft,
   Sparkles,
   HelpCircle,
   Clock,
   Send,
   MessageCircle,
 } from 'lucide-react';
+import { navigateToPath } from '../../utils/navigation';
 
-export const ProcessSection: React.FC = () => {
-  const { serviceSteps, faqs, siteConfig } = useSite();
+interface ProcessSectionProps {
+  isStandalone?: boolean;
+}
+
+export const ProcessSection: React.FC<ProcessSectionProps> = ({ isStandalone = false }) => {
+  const { serviceSteps, faqs, siteConfig, setActiveInfoModal, setActiveRoute } = useSite();
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
 
   const stepIcons = [MessageSquare, Building2, Car, ShieldCheck, CheckCircle2];
@@ -25,9 +31,28 @@ export const ProcessSection: React.FC = () => {
     setOpenFaqIndex(openFaqIndex === index ? null : index);
   };
 
+  const TitleTag = isStandalone ? 'h1' : 'h2';
+  const FaqHeadingTag = isStandalone ? 'h2' : 'h3';
+
   return (
-    <section id="process" className="py-20 sm:py-28 bg-slate-50 text-slate-900 scroll-mt-20">
+    <section id="process" className="py-12 sm:py-20 bg-slate-50 text-slate-900 scroll-mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {isStandalone && (
+          <div className="mb-6 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveInfoModal(null);
+                setActiveRoute({ type: 'home' });
+                navigateToPath('/', { scrollTop: true });
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-200 border border-slate-200 text-slate-700 hover:text-slate-900 font-bold text-xs transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>메인 화면으로 돌아가기</span>
+            </button>
+          </div>
+        )}
         
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-3 mb-16">
@@ -35,9 +60,9 @@ export const ProcessSection: React.FC = () => {
             <Clock className="w-3.5 h-3.5" />
             <span>VIP SERVICE PROCESS</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight whitespace-pre-line break-keep">
+          <TitleTag className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight whitespace-pre-line break-keep">
             {(siteConfig.processTitle || '오아시스 VIP 의전 서비스 이용절차').replace('오아시스 VIP 의전 서비스 이용절차', '오아시스 VIP 의전\n서비스 이용절차').replace('오아시스 VIP의전 서비스 이용절차', '오아시스 VIP의전\n서비스 이용절차')}
-          </h2>
+          </TitleTag>
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed text-balance whitespace-pre-line">
             {siteConfig.processSubtitle || '첫 상담부터 호텔 예약, 공항 패스트트랙, 현지 1:1 케어 및 출국 정산까지 빈틈없는 5단계 원스톱 VIP 프로세스로 모십니다.'}
           </p>
@@ -102,9 +127,9 @@ export const ProcessSection: React.FC = () => {
               <HelpCircle className="w-4 h-4 text-[#30308A]" />
               <span>FREQUENTLY ASKED QUESTIONS</span>
             </div>
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 break-keep text-balance">
+            <FaqHeadingTag className="text-2xl sm:text-3xl font-extrabold text-slate-900 break-keep text-balance">
               {siteConfig.faqTitle || '자주 묻는 질문 (FAQ)'}
-            </h3>
+            </FaqHeadingTag>
             <p className="text-xs sm:text-sm text-slate-600 break-keep text-balance mt-2">
               {siteConfig.faqSubtitle || 'VIP 고객님들께서 가장 자주 문의하시는 내용을 정리했습니다.'}
             </p>

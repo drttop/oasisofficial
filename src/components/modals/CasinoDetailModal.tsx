@@ -3,10 +3,12 @@ import { useSite } from '../../context/SiteContext';
 import { X, MapPin, Sparkles, Check, Building2, Crown, MessageCircle, Send, Star, FileText, ChevronRight } from 'lucide-react';
 import { getOptimizedImageUrl } from '../../utils/imageOptimizer';
 import { initialCasinos } from '../../data/initialData';
-import { getPostUrl } from '../../utils/seo';
+import { getPostPath, getPostSlug, CASINO_ID_TO_RESORT_SLUG, getResortPath } from '../../utils/slug';
+import { navigateToPath } from '../../utils/navigation';
+import { ResortSlug } from '../../types';
 
 export const CasinoDetailModal: React.FC = () => {
-  const { selectedCasino, setSelectedCasino, siteConfig, posts, setSelectedPost, incrementPostView } = useSite();
+  const { selectedCasino, setSelectedCasino, siteConfig, posts, setSelectedPost, incrementPostView, setActiveRoute, setActiveInfoModal } = useSite();
 
   const relatedCasinoPosts = React.useMemo(() => {
     if (!selectedCasino || !posts) return [];
@@ -44,7 +46,7 @@ export const CasinoDetailModal: React.FC = () => {
         <div className="relative h-64 sm:h-72 w-full bg-slate-900 overflow-hidden">
           <img
             src={getOptimizedImageUrl(selectedCasino.image, 1000, 80)}
-            alt={selectedCasino.name}
+            alt={`${selectedCasino.name} (${selectedCasino.regionLabel}) 5성급 복합 카지노 리조트`}
             className="w-full h-full object-cover opacity-90"
             referrerPolicy="no-referrer"
             loading="lazy"
@@ -158,13 +160,16 @@ export const CasinoDetailModal: React.FC = () => {
                 {relatedCasinoPosts.map((rel) => (
                   <a
                     key={rel.id}
-                    href={getPostUrl(rel.id)}
+                    href={getPostPath(rel)}
                     onClick={(e) => {
                       e.preventDefault();
+                      const slug = getPostSlug(rel);
                       setSelectedCasino(null);
+                      setActiveInfoModal(null);
+                      setActiveRoute({ type: 'magazine', slug });
                       setSelectedPost(rel);
                       incrementPostView(rel.id);
-                      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                      navigateToPath(getPostPath(rel), { scrollTop: true });
                     }}
                     className="p-3 rounded-xl bg-slate-50 hover:bg-indigo-50/50 border border-slate-200/80 hover:border-[#30308A]/40 transition-all flex items-center justify-between gap-3 group text-inherit no-underline cursor-pointer"
                     title={`${rel.title} 읽어보기`}
@@ -194,7 +199,7 @@ export const CasinoDetailModal: React.FC = () => {
                 {selectedCasino.name} VIP 예약 및 스위트룸 상담
               </h4>
               <p className="text-xs text-slate-400 mt-0.5">
-                오아시스 전담 실장이 호텔 바우처 및 공항 의전을 원스톱 지원합니다.
+                오아시스 전담 매니저가 호텔 바우처 및 공항 의전을 원스톱 지원합니다.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2 w-full sm:w-auto">
@@ -223,10 +228,29 @@ export const CasinoDetailModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">
+        <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3">
+          {(CASINO_ID_TO_RESORT_SLUG as Record<string, ResortSlug | undefined>)[selectedCasino.id] ? (
+            <a
+              href={getResortPath(selectedCasino.id)}
+              onClick={(e) => {
+                e.preventDefault();
+                const resortSlug = (CASINO_ID_TO_RESORT_SLUG as Record<string, ResortSlug>)[selectedCasino.id];
+                setSelectedCasino(null);
+                setActiveInfoModal(null);
+                setActiveRoute({ type: 'resort', slug: resortSlug });
+                navigateToPath(getResortPath(selectedCasino.id), { scrollTop: true });
+              }}
+              className="text-xs font-bold text-[#30308A] hover:underline no-underline"
+            >
+              전용 상세 가이드 페이지로 이동 →
+            </a>
+          ) : (
+            <span />
+          )}
           <button
+            type="button"
             onClick={() => setSelectedCasino(null)}
-            className="px-5 py-2 rounded-lg bg-slate-800 text-white text-xs font-bold hover:bg-slate-900"
+            className="px-5 py-2 rounded-lg bg-slate-800 text-white text-xs font-bold hover:bg-slate-900 cursor-pointer"
           >
             닫기
           </button>

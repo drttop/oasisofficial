@@ -1,5 +1,24 @@
 export type MenuCategory = 'about' | 'casino' | 'philippines' | 'promotion' | 'community' | 'process';
 
+export type ResortSlug =
+  | 'okada-manila'
+  | 'solaire'
+  | 'city-of-dreams'
+  | 'newport-world'
+  | 'westside-city'
+  | 'clark-hann';
+
+export type AppRouteView =
+  | { type: 'home' }
+  | { type: 'magazine'; slug: string }
+  | { type: 'resort'; slug: ResortSlug }
+  | { type: 'promotions' }
+  | { type: 'concierge' }
+  | { type: 'about' }
+  | { type: 'community' }
+  | { type: 'privacy' }
+  | { type: 'terms' };
+
 export interface SiteConfig {
   siteName: string;
   subTitle: string;
@@ -135,6 +154,7 @@ export interface PostMapLocation {
 
 export interface PostItem {
   id: string;
+  slug?: string;
   category: '매거진' | '호텔' | '유흥' | '맛집' | '핫플' | '프로모션' | string;
   title: string;
   author: string;

@@ -39,7 +39,7 @@ export const PhilippinesSection: React.FC = () => {
               <div className="relative h-28 min-[380px]:h-36 sm:h-64 w-full overflow-hidden bg-slate-900">
                 <img
                   {...getResponsiveImageProps(spot.image, 600, '(max-width: 640px) 380px, (max-width: 1024px) 50vw, 380px')}
-                  alt={spot.title}
+                  alt={`${spot.title} — ${spot.subtitle || spot.location} 오아시스 VIP 컨시어지 서비스`}
                   loading="lazy"
                   decoding="async"
                   width={600}

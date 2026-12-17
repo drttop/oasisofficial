@@ -26,14 +26,22 @@ import {
   Gift,
   ArrowRight,
   Building2,
+  HelpCircle,
 } from 'lucide-react';
-import { getPostUrl } from '../../utils/seo';
+import { extractFaqItemsFromPost, getPostUrl } from '../../utils/seo';
+import {
+  getPostPath,
+  getPostSlug,
+  inferRelatedResorts,
+  normalizeEditorialAuthor,
+  normalizeEditorialCopy,
+} from '../../utils/slug';
 import { isPhotoInContent, isMapInContent, FormattedPostContent } from '../../utils/postContent';
 import { GoogleMapEmbed } from './GoogleMapEmbed';
-import { getOptimizedImageUrl } from '../../utils/imageOptimizer';
 import { initialPosts } from '../../data/initialData';
-import { navigateToSection } from '../../utils/navigation';
+import { navigateToPath } from '../../utils/navigation';
 import { loadFirebase } from '../../lib/firebase';
+import { ResortSlug } from '../../types';
 
 interface PostDetailPageProps {
   post: PostItem;
@@ -44,7 +52,14 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
   post,
   onBack,
 }) => {
-  const { posts, setSelectedPost, siteConfig, incrementPostView, setIsInquiryModalOpen, setActiveSection } = useSite();
+  const {
+    posts,
+    setSelectedPost,
+    siteConfig,
+    incrementPostView,
+    setActiveInfoModal,
+    setActiveRoute,
+  } = useSite();
   const [copied, setCopied] = useState(false);
 
   // Active post state initialized with props, session cache, or context, and directly hydrated from Firestore for complete images
@@ -138,8 +153,50 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
   }
 
   const isPromotion = activePost.category === '프로모션';
-  const boardLabel = isPromotion ? '프로모션' : '커뮤니티';
-  const postUrl = getPostUrl(activePost.id);
+  const boardLabel = isPromotion ? 'VIP 프로모션' : '커뮤니티 매거진';
+  const boardPath = isPromotion ? '/promotions/' : '/community/';
+  const postSlug = getPostSlug(activePost);
+  const postPath = getPostPath(activePost);
+  const postUrl = getPostUrl(activePost);
+  const displayAuthor = normalizeEditorialAuthor(activePost.author);
+  const cleanTitle = normalizeEditorialCopy(activePost.title);
+  const cleanSummary = normalizeEditorialCopy(activePost.summary || '');
+  const extractedFaqs = extractFaqItemsFromPost(activePost);
+  const relatedResorts = inferRelatedResorts(activePost);
+
+  const openPostRoute = (target: PostItem) => {
+    const slug = getPostSlug(target);
+    incrementPostView(target.id);
+    setActiveInfoModal(null);
+    setActiveRoute({ type: 'magazine', slug });
+    setSelectedPost(target);
+    navigateToPath(getPostPath(target), { scrollTop: true });
+  };
+
+  const openResortRoute = (slug: string) => {
+    setSelectedPost(null);
+    setActiveInfoModal(null);
+    setActiveRoute({ type: 'resort', slug: slug as ResortSlug });
+    navigateToPath(`/resorts/${slug}/`, { scrollTop: true });
+  };
+
+  const openBoardRoute = (path: '/promotions/' | '/concierge/' | '/community/' | '/') => {
+    setSelectedPost(null);
+    if (path === '/promotions/') {
+      setActiveInfoModal(null);
+      setActiveRoute({ type: 'promotions' });
+    } else if (path === '/concierge/') {
+      setActiveInfoModal('process');
+      setActiveRoute({ type: 'concierge' });
+    } else if (path === '/community/') {
+      setActiveInfoModal('community');
+      setActiveRoute({ type: 'community' });
+    } else {
+      setActiveInfoModal(null);
+      setActiveRoute({ type: 'home' });
+    }
+    navigateToPath(path, { scrollTop: true });
+  };
 
   const handleCopyUrl = async () => {
     try {
@@ -232,13 +289,31 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
             </button>
 
             {/* Breadcrumbs */}
-            <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-400">
-              <span className="hover:text-slate-600 cursor-pointer" onClick={onBack}>홈</span>
+            <nav aria-label="브레드크럼" className="hidden sm:flex items-center gap-1.5 text-xs text-slate-400">
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  openBoardRoute('/');
+                }}
+                className="hover:text-slate-600 cursor-pointer"
+              >
+                홈
+              </a>
               <span>/</span>
-              <span className="hover:text-slate-600 cursor-pointer" onClick={onBack}>{boardLabel}</span>
+              <a
+                href={boardPath}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onBack();
+                }}
+                className="hover:text-slate-600 cursor-pointer"
+              >
+                {boardLabel}
+              </a>
               <span>/</span>
               <span className="font-semibold text-slate-700">{activePost.category}</span>
-            </div>
+            </nav>
           </div>
 
           <div className="flex items-center gap-2">
@@ -291,7 +366,7 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
 
             {/* Article Headline: Semantic Single H1 for the Dedicated Post Article Page */}
             <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 leading-snug tracking-tight">
-              {activePost.title}
+              {cleanTitle}
             </h1>
 
             {/* Article Meta Bar */}
@@ -299,9 +374,9 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
               <div className="flex items-center gap-4 flex-wrap">
                 <div className="flex items-center gap-1.5 font-medium text-slate-700">
                   <div className="w-6 h-6 rounded-full bg-[#30308A]/10 text-[#30308A] flex items-center justify-center font-bold text-[11px]">
-                    {activePost.author ? activePost.author[0] : 'O'}
+                    오
                   </div>
-                  <span>{activePost.author || '오아시스 VIP'}</span>
+                  <span>{displayAuthor}</span>
                 </div>
 
                 <div className="flex items-center gap-1">
@@ -323,7 +398,7 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
                 title="클릭하여 고유 URL 복사"
               >
                 <LinkIcon className="w-3 h-3 text-[#30308A]" />
-                <span className="font-mono truncate max-w-[200px]">?post={activePost.id}</span>
+                <span className="font-mono truncate max-w-[240px]">{postPath}</span>
                 <Copy className="w-2.5 h-2.5 text-slate-400" />
               </button>
             </div>
@@ -333,9 +408,9 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
           <div className="px-4 py-6 sm:p-10 space-y-6 sm:space-y-8">
 
             {/* Optional Summary Intro Callout */}
-            {activePost.summary && (
+            {cleanSummary && (
               <div className="p-4 sm:p-6 rounded-2xl bg-gradient-to-r from-indigo-50/70 via-blue-50/40 to-slate-50 shadow-2xs text-slate-700 text-sm sm:text-base leading-relaxed font-medium">
-                {activePost.summary}
+                {cleanSummary}
               </div>
             )}
 
@@ -420,7 +495,7 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
                     >
                       <img
                         src={imgSrc}
-                        alt="첨부 사진"
+                        alt={`${cleanTitle} — 오아시스 VIP 상세 이미지 ${idx + 1}`}
                         onLoad={(e) => {
                           const target = e.currentTarget;
                           if (target.naturalHeight > target.naturalWidth) {
@@ -462,61 +537,98 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
               </div>
             )}
 
-            {/* SEO Internal Linking Hub: 오아시스 VIP 공식 주요 서비스 & 가이드 */}
-            <div className="pt-6 sm:pt-8 border-t border-slate-100 space-y-4">
+            {/* Extracted Guide FAQ Section (Auto-indexed with FAQPage JSON-LD) */}
+            {extractedFaqs.length > 0 && (
+              <section className="pt-6 border-t border-slate-100 space-y-3">
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4 text-[#30308A]" />
+                  <span>자주 묻는 질문 (FAQ)</span>
+                </h2>
+                <div className="space-y-2.5">
+                  {extractedFaqs.map((faq, idx) => (
+                    <div key={idx} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                      <h3 className="text-xs sm:text-sm font-bold text-slate-900">Q. {faq.question}</h3>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{faq.answer}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* SEO Internal Linking Hub: 관련 제휴 리조트 & 연관 가이드 키워드 링크 */}
+            <div className="pt-6 sm:pt-8 border-t border-slate-100 space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
                 <div>
                   <span className="text-[11px] font-bold tracking-wider uppercase text-[#30308A] block">
-                    OASIS VIP OFFICIAL HUBS
+                    RELATED RESORTS &amp; VIP HUBS
                   </span>
-                  <h3 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <h2 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
                     <Crown className="w-4 h-4 text-[#E5B54F]" />
-                    <span>오아시스 VIP 공식 안내 & 관련 서비스 바로가기</span>
-                  </h3>
+                    <span>관련 제휴 리조트 &amp; 연관 VIP 안내 바로가기</span>
+                  </h2>
                 </div>
-                <span className="text-xs text-slate-400">13년 필리핀 현지 공인 직영 서비스</span>
+                <span className="text-xs text-slate-400">필리핀 현지 직영 공식 제휴 가이드</span>
+              </div>
+
+              {/* Explicit Keyword Anchor Links to Related Partner Resort Pages (/resorts/...) */}
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                <p className="text-xs font-bold text-slate-700">
+                  관련 필리핀 제휴 카지노 리조트 바로가기
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {relatedResorts.map((resMeta) => (
+                    <a
+                      key={resMeta.slug}
+                      href={`/resorts/${resMeta.slug}/`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        openResortRoute(resMeta.slug);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-[#30308A] text-slate-800 hover:text-white border border-slate-200 hover:border-[#30308A] text-xs font-bold transition-colors no-underline"
+                    >
+                      <Building2 className="w-3.5 h-3.5 text-[#E5B54F]" />
+                      <span>{resMeta.name} VIP 가이드</span>
+                    </a>
+                  ))}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-                {/* Hub Card 1: Casino Lineup */}
+                {/* Hub Card 1: Top Partner Resort */}
                 <a
-                  href="#casino"
+                  href={`/resorts/${relatedResorts[0]?.slug || 'okada-manila'}/`}
                   onClick={(e) => {
                     e.preventDefault();
-                    setSelectedPost(null);
-                    setActiveSection('casino');
-                    navigateToSection('casino');
+                    openResortRoute(relatedResorts[0]?.slug || 'okada-manila');
                   }}
                   className="group p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-indigo-50/40 hover:from-indigo-50/60 hover:to-indigo-100/50 border border-slate-200/80 hover:border-[#30308A]/40 transition-all shadow-2xs hover:shadow-xs flex flex-col justify-between text-inherit no-underline"
-                  title="필리핀 메이저 카지노 라인업 바로가기"
+                  title={`${relatedResorts[0]?.name || '오카다 마닐라'} VIP 상세 안내`}
                 >
                   <div className="space-y-2">
                     <div className="w-9 h-9 rounded-xl bg-[#30308A]/10 text-[#30308A] flex items-center justify-center font-bold">
                       <Building2 className="w-5 h-5 text-[#30308A]" />
                     </div>
                     <div>
-                      <h4 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-[#30308A] transition-colors flex items-center gap-1">
-                        메이저 카지노 라인업
+                      <h3 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-[#30308A] transition-colors flex items-center gap-1">
+                        {relatedResorts[0]?.name || '오카다 마닐라'} 공식 가이드
                         <ArrowRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#30308A]" />
-                      </h4>
+                      </h3>
                       <p className="text-[11px] sm:text-xs text-slate-500 line-clamp-2 mt-1 leading-snug">
-                        오카다·솔레어·COD·뉴포트월드 VIP 정켓 살롱 및 하이리밋 테이블 안내
+                        5성급 스위트룸 프리룸 지원 조건, VIP 정켓 살롱 및 위치 정보
                       </p>
                     </div>
                   </div>
                   <span className="text-[11px] font-bold text-[#30308A] mt-3 inline-flex items-center gap-1">
-                    카지노 정보 확인하기 →
+                    리조트 상세 보기 →
                   </span>
                 </a>
 
                 {/* Hub Card 2: Promotion & Vouchers */}
                 <a
-                  href="#promotion"
+                  href="/promotions/"
                   onClick={(e) => {
                     e.preventDefault();
-                    setSelectedPost(null);
-                    setActiveSection('promotion');
-                    navigateToSection('promotion');
+                    openBoardRoute('/promotions/');
                   }}
                   className="group p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-amber-50/40 hover:from-amber-50/70 hover:to-amber-100/50 border border-slate-200/80 hover:border-amber-400/40 transition-all shadow-2xs hover:shadow-xs flex flex-col justify-between text-inherit no-underline"
                   title="5성급 호텔 무료 숙박권 & 롤링 1.5% 프로모션 바로가기"
@@ -526,10 +638,10 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
                       <Gift className="w-5 h-5 text-amber-700" />
                     </div>
                     <div>
-                      <h4 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-amber-800 transition-colors flex items-center gap-1">
-                        VIP 프로모션 & 바우처
+                      <h3 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-amber-800 transition-colors flex items-center gap-1">
+                        VIP 프로모션 &amp; 바우처
                         <ArrowRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-amber-700" />
-                      </h4>
+                      </h3>
                       <p className="text-[11px] sm:text-xs text-slate-500 line-clamp-2 mt-1 leading-snug">
                         특급 호텔 스위트룸 무료 숙박권, 항공권 지원 및 롤링 1.5% 혜택
                       </p>
@@ -540,34 +652,32 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
                   </span>
                 </a>
 
-                {/* Hub Card 3: VIP Concierge & Tour Guide */}
+                {/* Hub Card 3: VIP Concierge Process */}
                 <a
-                  href="#philippines"
+                  href="/concierge/"
                   onClick={(e) => {
                     e.preventDefault();
-                    setSelectedPost(null);
-                    setActiveSection('philippines');
-                    navigateToSection('philippines');
+                    openBoardRoute('/concierge/');
                   }}
                   className="group p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-purple-50/40 hover:from-purple-50/70 hover:to-purple-100/50 border border-slate-200/80 hover:border-purple-400/40 transition-all shadow-2xs hover:shadow-xs flex flex-col justify-between text-inherit no-underline"
-                  title="VIP 전담 컨시어지 & 패스트트랙 의전 바로가기"
+                  title="VIP 전담 컨시어지 & 패스트트랙 이용절차 바로가기"
                 >
                   <div className="space-y-2">
                     <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
                       <Compass className="w-5 h-5 text-purple-700" />
                     </div>
                     <div>
-                      <h4 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-purple-800 transition-colors flex items-center gap-1">
-                        VIP 컨시어지 & 투어 가이드
+                      <h3 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-purple-800 transition-colors flex items-center gap-1">
+                        VIP 컨시어지 이용절차
                         <ArrowRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-purple-700" />
-                      </h4>
+                      </h3>
                       <p className="text-[11px] sm:text-xs text-slate-500 line-clamp-2 mt-1 leading-snug">
                         공항 입출국 패스트트랙, 전용 리무진 픽업 및 마닐라·클락 맞춤 여정
                       </p>
                     </div>
                   </div>
                   <span className="text-[11px] font-bold text-purple-700 mt-3 inline-flex items-center gap-1">
-                    컨시어지 서비스 보기 →
+                    이용절차 · FAQ 보기 →
                   </span>
                 </a>
               </div>
@@ -617,12 +727,10 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               {prevPost ? (
                 <a
-                  href={getPostUrl(prevPost.id)}
+                  href={getPostPath(prevPost)}
                   onClick={(e) => {
                     e.preventDefault();
-                    setSelectedPost(prevPost);
-                    incrementPostView(prevPost.id);
-                    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                    openPostRoute(prevPost);
                   }}
                   className="p-4 rounded-2xl bg-slate-50 hover:bg-slate-100 shadow-2xs hover:shadow-xs cursor-pointer transition-all flex items-center gap-3 group text-inherit no-underline"
                   title={`${prevPost.title} 이전 게시글 보기`}
@@ -644,12 +752,10 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
 
               {nextPost ? (
                 <a
-                  href={getPostUrl(nextPost.id)}
+                  href={getPostPath(nextPost)}
                   onClick={(e) => {
                     e.preventDefault();
-                    setSelectedPost(nextPost);
-                    incrementPostView(nextPost.id);
-                    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                    openPostRoute(nextPost);
                   }}
                   className="p-4 rounded-2xl bg-slate-50 hover:bg-slate-100 shadow-2xs hover:shadow-xs cursor-pointer transition-all flex items-center justify-between gap-3 text-right group text-inherit no-underline"
                   title={`${nextPost.title} 다음 게시글 보기`}
@@ -681,38 +787,36 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
                 return (
                   <div className="pt-6 space-y-3">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-xs sm:text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+                      <h2 className="text-xs sm:text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5 text-[#E5B54F]" />
-                        <span>함께 읽으면 좋은 추천 매거진</span>
-                      </h3>
-                      <span className="text-[11px] text-slate-400">오아시스 VIP 공식 리포트</span>
+                        <span>함께 읽으면 좋은 연관 VIP 매거진</span>
+                      </h2>
+                      <span className="text-[11px] text-slate-400">{displayAuthor}</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       {relatedPosts.map((rel) => (
                         <a
                           key={rel.id}
-                          href={getPostUrl(rel.id)}
+                          href={getPostPath(rel)}
                           onClick={(e) => {
                             e.preventDefault();
-                            setSelectedPost(rel);
-                            incrementPostView(rel.id);
-                            window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                            openPostRoute(rel);
                           }}
-                          className="p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between group cursor-pointer text-inherit no-underline"
+                          className="p-3.5 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200/70 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between group cursor-pointer text-inherit no-underline"
                           title={`${rel.title} 읽어보기`}
                         >
                           <div className="space-y-1.5">
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600 inline-block">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 inline-block">
                               {rel.category}
                             </span>
-                            <h4 className="text-xs font-bold text-slate-900 group-hover:text-[#30308A] line-clamp-2 leading-snug transition-colors">
+                            <h3 className="text-xs font-bold text-slate-900 group-hover:text-[#30308A] line-clamp-2 leading-snug transition-colors">
                               {rel.title}
-                            </h4>
+                            </h3>
                           </div>
                           <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2.5 pt-2 border-t border-slate-100">
                             <span>{rel.date}</span>
                             <span className="group-hover:translate-x-0.5 transition-transform text-[#30308A] font-bold text-[10px]">
-                              읽기 →
+                              {rel.category} 가이드 읽기 →
                             </span>
                           </div>
                         </a>

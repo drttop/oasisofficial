@@ -3,9 +3,12 @@ import { useSite, sortCasinos } from '../../context/SiteContext';
 import { Crown, Sparkles, Eye } from 'lucide-react';
 import { getResponsiveImageProps } from '../../utils/imageOptimizer';
 import { initialCasinos } from '../../data/initialData';
+import { CASINO_ID_TO_RESORT_SLUG, getResortPath } from '../../utils/slug';
+import { navigateToPath } from '../../utils/navigation';
+import { ResortSlug } from '../../types';
 
 export const CasinoSection: React.FC = () => {
-  const { casinos, setSelectedCasino, siteConfig } = useSite();
+  const { casinos, setSelectedCasino, siteConfig, setActiveRoute, setSelectedPost, setActiveInfoModal } = useSite();
 
   const casinoBadge = siteConfig.casinoBadge || 'MAJOR CASINO & VIP RESORTS';
   const casinoTitle = siteConfig.casinoTitle || '필리핀 메이저 카지노 공식 제휴 라인업';
@@ -13,6 +16,16 @@ export const CasinoSection: React.FC = () => {
 
   // Guaranteed order: 1. 오카다 마닐라, 2. 시티오브 드림즈, 3. 솔레어 리조트, 4. 뉴포트월드 리조트, 5. 한카지노, 6. 디하이츠리조트
   const orderedCasinos = sortCasinos(casinos);
+
+  const handleOpenResort = (e: React.MouseEvent<HTMLAnchorElement>, casinoId: string) => {
+    const resortSlug = (CASINO_ID_TO_RESORT_SLUG as Record<string, ResortSlug | undefined>)[casinoId];
+    if (!resortSlug) return;
+    e.preventDefault();
+    setSelectedPost(null);
+    setActiveInfoModal(null);
+    setActiveRoute({ type: 'resort', slug: resortSlug });
+    navigateToPath(getResortPath(casinoId), { scrollTop: true });
+  };
 
   return (
     <section id="casino" className="py-20 sm:py-28 bg-slate-50 text-slate-900 scroll-mt-20">
@@ -35,6 +48,9 @@ export const CasinoSection: React.FC = () => {
         {/* Casino Cards Grid (Sequential Order on both Mobile & Desktop) */}
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6 lg:gap-8">
           {orderedCasinos.map((casino) => {
+            const resortSlug = (CASINO_ID_TO_RESORT_SLUG as Record<string, ResortSlug | undefined>)[casino.id];
+            const resortPath = resortSlug ? getResortPath(casino.id) : '';
+
             return (
               <div
                 key={casino.id}
@@ -45,7 +61,7 @@ export const CasinoSection: React.FC = () => {
                 <div className="relative h-28 min-[380px]:h-36 sm:h-56 w-full overflow-hidden bg-slate-900">
                   <img
                     {...getResponsiveImageProps(casino.image, 480, '(max-width: 640px) 45vw, (max-width: 1024px) 50vw, 380px')}
-                    alt={casino.name}
+                    alt={`${casino.name} (${casino.regionLabel}) 5성급 복합 카지노 리조트 전경`}
                     loading="lazy"
                     decoding="async"
                     width={480}
@@ -78,7 +94,7 @@ export const CasinoSection: React.FC = () => {
 
                 {/* Card Body */}
                 <div className="p-2.5 sm:p-6 flex-1 flex flex-col justify-between space-y-2 sm:space-y-4">
-                  {/* Hotel Name (Main Title) & English Name (Subtitle) - moved below image with 20% enlarged font size */}
+                  {/* Hotel Name (Main Title) & English Name (Subtitle) */}
                   <div className="space-y-0.5 sm:space-y-1">
                     <h3 className="text-base min-[360px]:text-lg sm:text-2xl font-black text-slate-900 tracking-tight leading-snug line-clamp-1">
                       {casino.name}
@@ -95,7 +111,7 @@ export const CasinoSection: React.FC = () => {
                     {casino.description}
                   </p>
 
-                  {/* Specs List: Hotel Rating only (Gaming removed as requested) */}
+                  {/* Specs List: Hotel Rating */}
                   <div className="border-y border-slate-100 py-1.5 sm:py-2.5 text-[10px] sm:text-xs">
                     <div className="flex items-center gap-1.5 sm:gap-2 text-slate-700">
                       <span className="text-slate-500 shrink-0 font-medium">호텔 등급</span>
@@ -111,14 +127,27 @@ export const CasinoSection: React.FC = () => {
 
                   {/* Card Action Button: 상세보기 */}
                   <div className="pt-1 sm:pt-2">
-                    <button
-                      onClick={() => setSelectedCasino(casino)}
-                      className="w-full py-2 sm:py-3 px-2 sm:px-4 rounded-lg sm:rounded-xl border border-slate-300 hover:border-[#30308A] text-slate-800 hover:text-[#30308A] text-[11px] sm:text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 bg-slate-50 hover:bg-slate-100 shadow-sm min-h-[36px] sm:min-h-[44px]"
-                    >
-                      <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#30308A]" />
-                      <span className="hidden sm:inline">호텔 & 카지노 상세정보 보기</span>
-                      <span className="sm:hidden">상세보기</span>
-                    </button>
+                    {resortPath ? (
+                      <a
+                        href={resortPath}
+                        onClick={(e) => handleOpenResort(e, casino.id)}
+                        className="w-full py-2 sm:py-3 px-2 sm:px-4 rounded-lg sm:rounded-xl border border-slate-300 hover:border-[#30308A] text-slate-800 hover:text-[#30308A] text-[11px] sm:text-sm font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 bg-slate-50 hover:bg-slate-100 shadow-sm min-h-[36px] sm:min-h-[44px] no-underline"
+                      >
+                        <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#30308A]" />
+                        <span className="hidden sm:inline">호텔 &amp; 카지노 상세 가이드 보기</span>
+                        <span className="sm:hidden">상세 가이드</span>
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCasino(casino)}
+                        className="w-full py-2 sm:py-3 px-2 sm:px-4 rounded-lg sm:rounded-xl border border-slate-300 hover:border-[#30308A] text-slate-800 hover:text-[#30308A] text-[11px] sm:text-sm font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 bg-slate-50 hover:bg-slate-100 shadow-sm min-h-[36px] sm:min-h-[44px] cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#30308A]" />
+                        <span className="hidden sm:inline">호텔 &amp; 카지노 상세정보 보기</span>
+                        <span className="sm:hidden">상세보기</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 

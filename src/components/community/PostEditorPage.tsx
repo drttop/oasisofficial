@@ -48,6 +48,8 @@ import {
   cleanPastedHtml,
   textToCleanHtmlParagraphs,
 } from '../../utils/postContent';
+import { SITE_CONFIG } from '../../config/siteConfig';
+import { generatePostSlug, toKebabAscii } from '../../utils/slug';
 
 const POPULAR_MAP_PRESETS = [
   { tag: '오카다', title: '오카다 마닐라 (Okada Manila)', address: 'New Seaside Dr, Entertainment City, Parañaque, 1701 Metro Manila', query: 'Okada Manila Entertainment City' },
@@ -80,7 +82,8 @@ export const PostEditorPage: React.FC<PostEditorPageProps> = ({
       return '매거진';
     })()
   );
-  const [author, setAuthor] = useState(postToEdit?.author || '오아시스 VIP');
+  const [author, setAuthor] = useState(postToEdit?.author || SITE_CONFIG.editorialTeamName);
+  const [customSlug, setCustomSlug] = useState(postToEdit?.slug || '');
   const [summary, setSummary] = useState(postToEdit?.summary || '');
   const [content, setContent] = useState(postToEdit?.content || '');
 
@@ -110,6 +113,13 @@ export const PostEditorPage: React.FC<PostEditorPageProps> = ({
 
   const isSummaryOptimal = summary.trim().length >= 40 && summary.trim().length <= 160;
   const isImageOnly = images.length > 0 && textLength < 80;
+  const resolvedSlugPreview = useMemo(
+    () =>
+      customSlug.trim()
+        ? toKebabAscii(customSlug)
+        : generatePostSlug({ id: postToEdit?.id || '', title: title.trim() }),
+    [customSlug, postToEdit?.id, title]
+  );
 
   // 1-Click Auto Extract optimal Meta Description from content
   const handleAutoExtractSummary = () => {
@@ -289,7 +299,8 @@ export const PostEditorPage: React.FC<PostEditorPageProps> = ({
     if (postToEdit) {
       setTitle(postToEdit.title);
       setCategory(postToEdit.category as any);
-      setAuthor(postToEdit.author);
+      setAuthor(postToEdit.author || SITE_CONFIG.editorialTeamName);
+      setCustomSlug(postToEdit.slug || '');
       setSummary(postToEdit.summary || '');
       setContent(postToEdit.content);
       setIsPinned(postToEdit.isPinned || false);
@@ -1134,10 +1145,15 @@ export const PostEditorPage: React.FC<PostEditorPageProps> = ({
           return stripped.slice(0, 140).trim() + (stripped.length > 140 ? '...' : '');
         })();
 
+      const computedSlug = customSlug.trim()
+        ? toKebabAscii(customSlug)
+        : generatePostSlug({ id: postToEdit?.id || '', title: title.trim() });
+
       const payload: any = {
         title: title.trim(),
+        slug: computedSlug,
         category,
-        author: author.trim() || '오아시스 VIP',
+        author: author.trim() || SITE_CONFIG.editorialTeamName,
         summary: cleanSummary,
         content: finalContent.trim(),
         isPinned,
@@ -1903,12 +1919,12 @@ export const PostEditorPage: React.FC<PostEditorPageProps> = ({
               {/* Author & Initial View Count */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">작성자 닉네임</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">작성자 / 에디토리얼 팀</label>
                   <input
                     type="text"
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
-                    placeholder="오아시스 VIP"
+                    placeholder={SITE_CONFIG.editorialTeamName}
                     className="w-full text-xs p-2 rounded-xl border border-slate-200 focus:border-[#30308A] outline-none"
                   />
                 </div>
@@ -1922,6 +1938,23 @@ export const PostEditorPage: React.FC<PostEditorPageProps> = ({
                     className="w-full text-xs p-2 rounded-xl border border-slate-200 focus:border-[#30308A] outline-none"
                   />
                 </div>
+              </div>
+
+              {/* Clean URL Slug Preview / Custom Override */}
+              <div className="space-y-1">
+                <label className="block text-xs font-bold text-slate-600">
+                  고유 URL 슬러그 (영문 케밥케이스)
+                </label>
+                <input
+                  type="text"
+                  value={customSlug}
+                  onChange={(e) => setCustomSlug(e.target.value)}
+                  placeholder="비워두면 제목 기반 영문 슬러그 자동 생성"
+                  className="w-full text-xs p-2 rounded-xl border border-slate-200 focus:border-[#30308A] outline-none font-mono"
+                />
+                <p className="text-[11px] text-[#30308A] font-mono truncate">
+                  적용 URL: /magazine/{resolvedSlugPreview || 'auto-generated-slug'}
+                </p>
               </div>
 
               {/* Top Pin Toggle */}

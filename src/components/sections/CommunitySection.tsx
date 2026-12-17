@@ -13,7 +13,8 @@ import {
   Camera,
   MapPin,
 } from 'lucide-react';
-import { getPostUrl } from '../../utils/seo';
+import { getPostPath, getPostSlug, normalizeEditorialAuthor } from '../../utils/slug';
+import { navigateToPath } from '../../utils/navigation';
 import { isMapInContent, stripFormattingTags } from '../../utils/postContent';
 import { getResponsiveImageProps } from '../../utils/imageOptimizer';
 import { initialPosts } from '../../data/initialData';
@@ -29,8 +30,21 @@ const COMMUNITY_CATEGORIES = [
   { id: '핫플', label: '핫플' },
 ] as const;
 
-export const CommunitySection: React.FC = () => {
-  const { posts, setSelectedPost, incrementPostView, siteConfig, restoreAllPostsAndImages, setActiveInfoModal, refreshCloudData } = useSite();
+interface CommunitySectionProps {
+  isStandalone?: boolean;
+}
+
+export const CommunitySection: React.FC<CommunitySectionProps> = ({ isStandalone = false }) => {
+  const {
+    posts,
+    setSelectedPost,
+    incrementPostView,
+    siteConfig,
+    restoreAllPostsAndImages,
+    setActiveInfoModal,
+    setActiveRoute,
+    refreshCloudData,
+  } = useSite();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -100,20 +114,18 @@ export const CommunitySection: React.FC = () => {
   };
 
   const handleOpenPost = (post: PostItem) => {
+    const slug = getPostSlug(post);
     incrementPostView(post.id);
     if (typeof window !== 'undefined') {
       try {
         sessionStorage.setItem('oasis_current_board', 'community');
         sessionStorage.setItem('oasis_last_post_category', post.category);
-        window.history.replaceState(
-          { section: 'community', originSection: 'community' },
-          '',
-          `${window.location.pathname}#community`
-        );
       } catch {}
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
+    setActiveInfoModal(null);
+    setActiveRoute({ type: 'magazine', slug });
     setSelectedPost(post);
+    navigateToPath(getPostPath(post), { scrollTop: true });
   };
 
   const categoryColorMap: Record<string, string> = {
@@ -126,6 +138,13 @@ export const CommunitySection: React.FC = () => {
     커뮤니티: 'bg-purple-100 text-purple-900 border-purple-300 font-bold',
   };
 
+  const communityHeadingText =
+    siteConfig.communityTitle &&
+    siteConfig.communityTitle !== '오아시스 공지사항 & 프로모션 소식' &&
+    siteConfig.communityTitle !== '오아시스 공식 커뮤니티 & VIP 소식'
+      ? siteConfig.communityTitle
+      : '오아시스 VIP 커뮤니티';
+
   return (
     <section id="community" className="py-10 sm:py-20 bg-white text-slate-900 scroll-mt-20">
       <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
@@ -136,10 +155,8 @@ export const CommunitySection: React.FC = () => {
             type="button"
             onClick={() => {
               setActiveInfoModal(null);
-              if (typeof window !== 'undefined') {
-                window.history.pushState({ section: 'home' }, '', window.location.pathname);
-                window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-              }
+              setActiveRoute({ type: 'home' });
+              navigateToPath('/', { scrollTop: true });
             }}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 font-bold text-xs transition-colors cursor-pointer"
           >
@@ -154,13 +171,15 @@ export const CommunitySection: React.FC = () => {
             <FileText className="w-3.5 h-3.5" />
             <span>OASIS VIP COMMUNITY</span>
           </div>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-snug">
-            {siteConfig.communityTitle &&
-            siteConfig.communityTitle !== '오아시스 공지사항 & 프로모션 소식' &&
-            siteConfig.communityTitle !== '오아시스 공식 커뮤니티 & VIP 소식'
-              ? siteConfig.communityTitle
-              : '오아시스 VIP 커뮤니티'}
-          </h2>
+          {isStandalone ? (
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-snug">
+              {communityHeadingText}
+            </h1>
+          ) : (
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-snug">
+              {communityHeadingText}
+            </h2>
+          )}
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed text-balance mx-auto">
             {siteConfig.communitySubtitle && !siteConfig.communitySubtitle.includes('공지사항')
               ? siteConfig.communitySubtitle
@@ -250,7 +269,7 @@ export const CommunitySection: React.FC = () => {
               return (
                 <a
                   key={post.id}
-                  href={getPostUrl(post.id)}
+                  href={getPostPath(post)}
                   onClick={(e) => {
                     e.preventDefault();
                     handleOpenPost(post);
@@ -263,7 +282,7 @@ export const CommunitySection: React.FC = () => {
                     <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-slate-900">
                       <img
                         {...getResponsiveImageProps(cardImage, 600, '(max-width: 640px) 380px, (max-width: 1024px) 50vw, 380px')}
-                        alt={post.title}
+                        alt={`${post.title} — 오아시스 ${post.category} 가이드 대표 이미지`}
                         loading={isTopCard ? 'eager' : 'lazy'}
                         fetchPriority={isTopCard ? 'high' : 'auto'}
                         decoding="async"
@@ -362,7 +381,7 @@ export const CommunitySection: React.FC = () => {
                         </span>
                         <span className="hidden min-[400px]:inline text-slate-300">·</span>
                         <span className="hidden min-[400px]:inline truncate max-w-[60px] sm:max-w-[90px]">
-                          {post.author}
+                          {normalizeEditorialAuthor(post.author)}
                         </span>
                       </div>
 

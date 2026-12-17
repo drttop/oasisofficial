@@ -1,15 +1,28 @@
-import { PostItem, SiteConfig } from '../types';
+import { AppRouteView, FAQItem, PostItem, SiteConfig } from '../types';
+import { SITE_CONFIG } from '../config/siteConfig';
+import { RESORTS_DATA } from '../data/resortsData';
 import { stripFormattingTags } from './postContent';
+import {
+  BRAND_NAME,
+  EDITORIAL_TEAM_NAME,
+  SITE_URL,
+  findPostBySlugOrId,
+  getPostCanonicalUrl,
+  getPostPath,
+  getPostSlug,
+  normalizeEditorialAuthor,
+  normalizeEditorialCopy,
+} from './slug';
 
 /**
  * Utility to dynamically update meta tags in the document head
  */
 export function setMetaTag(nameOrProperty: string, content: string, isProperty = false) {
   if (typeof document === 'undefined') return;
-  
+
   const attributeName = isProperty ? 'property' : 'name';
   let meta = document.querySelector(`meta[${attributeName}="${nameOrProperty}"]`) as HTMLMetaElement | null;
-  
+
   if (!meta) {
     meta = document.createElement('meta');
     meta.setAttribute(attributeName, nameOrProperty);
@@ -23,7 +36,7 @@ export function setMetaTag(nameOrProperty: string, content: string, isProperty =
  */
 export function setCanonicalUrl(url: string) {
   if (typeof document === 'undefined') return;
-  
+
   let link = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
   if (!link) {
     link = document.createElement('link');
@@ -38,7 +51,7 @@ export function setCanonicalUrl(url: string) {
  */
 export function setStructuredData(data: object) {
   if (typeof document === 'undefined') return;
-  
+
   const existingScripts = Array.from(
     document.head.querySelectorAll('script[type="application/ld+json"]')
   ) as HTMLScriptElement[];
@@ -63,280 +76,461 @@ export function setStructuredData(data: object) {
 }
 
 /**
- * Generates the absolute direct URL for a specific post
+ * Generates the clean path-based URL (/magazine/{slug}) for a post
  */
-export function getPostUrl(postId: string): string {
-  if (typeof window === 'undefined') return `?post=${postId}`;
-  const origin = window.location.origin;
-  const pathname = window.location.pathname;
-  return `${origin}${pathname}?post=${encodeURIComponent(postId)}`;
+export function getPostUrl(postOrId: PostItem | string): string {
+  const path = getPostPath(postOrId);
+  if (typeof window === 'undefined') return `${SITE_URL}${path}`;
+  return `${window.location.origin}${path}`;
 }
 
 /**
- * Robust post matching supporting direct IDs, numeric IDs, and legacy sitemap URLs
+ * Robust post matching supporting English slugs, direct IDs, numeric IDs, and legacy aliases
  */
 export function findPostByIdOrAlias(posts: PostItem[], idOrAlias: string | null): PostItem | undefined {
-  if (!idOrAlias || !posts || posts.length === 0) return undefined;
-  const targetStr = String(idOrAlias).toLowerCase().trim();
-
-  return posts.find((p) => {
-    const pId = String(p.id).toLowerCase();
-    if (pId === targetStr) return true;
-
-    // Check stripped numbers: 'post-2' matches '2'
-    const strippedPId = pId.replace(/^(post-|promo-|notice-)/, '');
-    const strippedTarget = targetStr.replace(/^(post-|promo-|notice-)/, '');
-    if (strippedPId && strippedPId === strippedTarget) return true;
-
-    // Check prefixed variants
-    if (`post-${targetStr}` === pId || `promo-${targetStr}` === pId || `notice-${targetStr}` === pId) return true;
-
-    // Legacy sitemap aliases crawled by Google in past indexing
-    if (targetStr === 'post-1' || targetStr === '1') return pId === 'notice-1';
-    if (targetStr === 'post-4' || targetStr === '4') return pId === 'post-8' || pId === 'notice-2';
-    if (targetStr === '0') return pId === 'promo-3';
-    if (targetStr === 'post-1791016734781-bbt9') return pId === 'promo-2';
-    if (targetStr === 'post-1791016351516-bgbw') return pId === 'promo-1';
-
-    return false;
-  });
+  return findPostBySlugOrId(posts, idOrAlias);
 }
 
 /**
- * Updates full SEO attributes for a single community post or site home
+ * Extracts explicit Q&A FAQ pairs from guide post body text when present
  */
-export function applySEO(post: PostItem | null, siteConfig: SiteConfig) {
+export function extractFaqItemsFromPost(post: PostItem): { question: string; answer: string }[] {
+  const plain = stripFormattingTags(post.content || '');
+  if (!plain) return [];
+  const lines = plain
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const items: { question: string; answer: string }[] = [];
+  for (let i = 0; i < lines.length - 1; i++) {
+    const qMatch = lines[i].match(/^(?:Q[.:]?\s*|질문[.:]?\s*)(.+\?)$/i);
+    if (qMatch) {
+      const aMatch = lines[i + 1].match(/^(?:A[.:]?\s*|답변[.:]?\s*)?(.+)$/i);
+      if (aMatch && aMatch[1].length >= 15) {
+        items.push({ question: qMatch[1].trim(), answer: aMatch[1].trim() });
+      }
+    }
+  }
+  return items.slice(0, 6);
+}
+
+function buildBaseOrganizationNodes(origin: string, siteConfig: SiteConfig, defaultDesc: string) {
+  const brandName = siteConfig?.siteName || BRAND_NAME;
+  const email =
+    !SITE_CONFIG.isPlaceholderValue(siteConfig?.email)
+      ? siteConfig.email
+      : SITE_CONFIG.contact.email;
+  const validPhone =
+    !SITE_CONFIG.isPlaceholderValue(siteConfig?.phoneNumber)
+      ? siteConfig.phoneNumber
+      : !SITE_CONFIG.isPlaceholderValue(SITE_CONFIG.contact.phoneNumber)
+      ? SITE_CONFIG.contact.phoneNumber
+      : undefined;
+
+  return {
+    website: {
+      '@type': 'WebSite',
+      '@id': `${origin}/#website`,
+      name: brandName,
+      alternateName: ['오아시스', '오아시스에이전시', 'OASIS VIP AGENCY', 'oasis46'],
+      url: `${origin}/`,
+      description: defaultDesc,
+      inLanguage: 'ko-KR',
+      publisher: { '@id': `${origin}/#organization` },
+    },
+    organization: {
+      '@type': ['Organization', 'TravelAgency'],
+      '@id': `${origin}/#organization`,
+      name: brandName,
+      alternateName: ['오아시스', '오아시스에이전시', '마닐라 오아시스에이전시', 'OASIS VIP AGENCY', 'oasis46'],
+      url: `${origin}/`,
+      logo: {
+        '@type': 'ImageObject',
+        '@id': `${origin}/#logo`,
+        url: `${origin}/logo.jpg`,
+        caption: `${brandName} 공식 로고`,
+      },
+      image: `${origin}/logo.jpg`,
+      description: defaultDesc,
+      email,
+      ...(validPhone ? { telephone: validPhone } : {}),
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Parañaque',
+        addressRegion: 'Metro Manila',
+        addressCountry: 'PH',
+      },
+      areaServed: ['KR', 'PH'],
+      priceRange: 'VIP Concierge',
+      openingHoursSpecification: [
+        {
+          '@type': 'OpeningHoursSpecification',
+          dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+          opens: '00:00',
+          closes: '23:59',
+        },
+      ],
+      contactPoint: [
+        {
+          '@type': 'ContactPoint',
+          contactType: 'customer service',
+          email,
+          url: siteConfig?.kakaoUrl || SITE_CONFIG.contact.kakaoUrl,
+          ...(validPhone ? { telephone: validPhone } : {}),
+          areaServed: ['KR', 'PH'],
+          availableLanguage: ['Korean', 'English'],
+        },
+      ],
+      sameAs: [
+        siteConfig?.telegramUrl || SITE_CONFIG.contact.telegramUrl,
+        siteConfig?.kakaoUrl || SITE_CONFIG.contact.kakaoUrl,
+      ],
+      knowsAbout: [
+        'https://en.wikipedia.org/wiki/Okada_Manila',
+        'https://en.wikipedia.org/wiki/Solaire_Resort_%26_Casino',
+        'https://en.wikipedia.org/wiki/City_of_Dreams_Manila',
+        'https://en.wikipedia.org/wiki/PAGCOR',
+        'https://en.wikipedia.org/wiki/Entertainment_City',
+      ],
+    },
+  };
+}
+
+/**
+ * Updates full SEO metadata, canonical URL, OpenGraph, Twitter Card, and JSON-LD for any clean route
+ */
+export function applyPageSEO(
+  route: AppRouteView,
+  post: PostItem | null,
+  siteConfig: SiteConfig,
+  faqs: FAQItem[] = []
+) {
   if (typeof window === 'undefined') return;
 
   try {
-    const origin = window.location.origin;
-    const pathname = window.location.pathname;
-    const currentBaseUrl = `${origin}${pathname}`;
-
-    const brandName = siteConfig?.siteName || '오아시스 에이전시';
-    const defaultTitle = siteConfig?.seoTitle || `${brandName} | 필리핀 마닐라 카지노 공식 VIP 에이전시`;
-    const defaultDesc = siteConfig?.seoDescription || siteConfig?.subTitle || `${brandName} - 필리핀 마닐라&클락 리조트 공식 VIP 에이전트. 오카다, 솔레어, COD, 뉴포트 5성급 호텔 프리룸, 전용차량 픽업, 1:1 케어`;
-    const defaultKeywords = siteConfig?.seoKeywords || '오아시스 에이전시, 마닐라 오아시스에이전시, 필리핀 카지노, 마닐라 카지노, 클락 카지노, 오카다 마닐라, 솔레어 리조트, COD 카지노, 한 카지노, VIP 에이전트, 오아시스';
+    const origin = SITE_URL;
+    const brandName = siteConfig?.siteName || BRAND_NAME;
+    const defaultTitle =
+      siteConfig?.seoTitle || `${brandName} | 필리핀 마닐라 카지노 공식 VIP 에이전시`;
+    const defaultDesc =
+      siteConfig?.seoDescription ||
+      siteConfig?.subTitle ||
+      `${brandName} - 필리핀 마닐라&클락 리조트 공식 VIP 에이전트. 오카다, 솔레어, COD, 뉴포트 5성급 호텔 프리룸, 전용차량 픽업, 1:1 케어`;
+    const defaultKeywords =
+      siteConfig?.seoKeywords ||
+      '오아시스 에이전시, 마닐라 오아시스에이전시, 필리핀 카지노, 마닐라 카지노, 클락 카지노, 오카다 마닐라, 솔레어 리조트, COD 카지노, 한 카지노, VIP 에이전시';
     const defaultImage = `${origin}/logo.jpg`;
 
-    if (post) {
-      // 1. Single Post SEO
-      const postTitle = `${post.title || '게시글'} | ${brandName}`;
-      const cleanContent = post.content ? stripFormattingTags(post.content).slice(0, 160).replace(/\n/g, ' ') : '';
-      const postDesc = post.summary ? stripFormattingTags(post.summary) : (cleanContent || defaultDesc);
-      const postKeywords = [...(post.tags || []), post.category || '매거진', brandName].join(', ');
-      const postUrl = getPostUrl(post.id);
-      const rawCandidate =
-        (post.thumbnail && !post.thumbnail.startsWith('data:') ? post.thumbnail : '') ||
-        (Array.isArray(post.images) ? post.images.find((img) => typeof img === 'string' && !img.startsWith('data:')) : '') ||
-        '';
-      let postImage = rawCandidate || defaultImage;
-      if (postImage.startsWith('/')) {
-        postImage = `${origin}${postImage}`;
-      }
+    const applyCommonTags = (opts: {
+      title: string;
+      description: string;
+      keywords?: string;
+      canonicalUrl: string;
+      ogType?: string;
+      image?: string;
+      author?: string;
+      publishedTime?: string;
+      section?: string;
+    }) => {
+      const img = opts.image || defaultImage;
+      document.title = opts.title;
 
-      // Document Title
-      document.title = postTitle;
+      setMetaTag('robots', 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1');
+      setMetaTag('description', opts.description);
+      if (opts.keywords) setMetaTag('keywords', opts.keywords);
+      setMetaTag('author', opts.author || EDITORIAL_TEAM_NAME);
+      setCanonicalUrl(opts.canonicalUrl);
 
-      // Standard Meta Tags
-      setMetaTag('description', postDesc);
-      setMetaTag('keywords', postKeywords);
-      setMetaTag('author', post.author || brandName);
-
-      // Canonical
-      setCanonicalUrl(postUrl);
-
-      // OpenGraph
-      setMetaTag('og:title', postTitle, true);
-      setMetaTag('og:description', postDesc, true);
-      setMetaTag('og:url', postUrl, true);
-      setMetaTag('og:type', 'article', true);
-      setMetaTag('og:image', postImage, true);
+      setMetaTag('og:title', opts.title, true);
+      setMetaTag('og:description', opts.description, true);
+      setMetaTag('og:url', opts.canonicalUrl, true);
+      setMetaTag('og:type', opts.ogType || 'website', true);
+      setMetaTag('og:image', img, true);
       setMetaTag('og:site_name', brandName, true);
       setMetaTag('application-name', brandName);
       setMetaTag('apple-mobile-web-app-title', brandName);
-      setMetaTag('article:published_time', post.date ? `${post.date}T00:00:00+09:00` : new Date().toISOString(), true);
-      setMetaTag('article:author', post.author || brandName, true);
-      setMetaTag('article:section', post.category || '매거진', true);
 
-      // Twitter Card
+      if (opts.publishedTime) {
+        setMetaTag('article:published_time', opts.publishedTime, true);
+        setMetaTag('article:author', opts.author || EDITORIAL_TEAM_NAME, true);
+        if (opts.section) setMetaTag('article:section', opts.section, true);
+      }
+
       setMetaTag('twitter:card', 'summary_large_image');
-      setMetaTag('twitter:title', postTitle);
-      setMetaTag('twitter:description', postDesc);
-      setMetaTag('twitter:image', postImage);
+      setMetaTag('twitter:title', opts.title);
+      setMetaTag('twitter:description', opts.description);
+      setMetaTag('twitter:image', img);
+    };
 
-    // Schema.org BlogPosting / Article JSON-LD for Google Crawler & AI Engines
-    const jsonLd = {
-      '@context': 'https://schema.org',
-      '@graph': [
+    const baseNodes = buildBaseOrganizationNodes(origin, siteConfig, defaultDesc);
+
+    // 1. Magazine Article Route
+    if (route.type === 'magazine' && post) {
+      const canonicalUrl = getPostCanonicalUrl(post, origin);
+      const postTitle = `${normalizeEditorialCopy(post.title || 'VIP 리포트')} | ${brandName}`;
+      const cleanBody = post.content ? stripFormattingTags(post.content).slice(0, 160).replace(/\n/g, ' ') : '';
+      const rawDesc = post.summary ? stripFormattingTags(post.summary) : cleanBody;
+      const postDesc = (rawDesc || defaultDesc).slice(0, 160);
+      const postKeywords = [...(post.tags || []), post.category || '매거진', brandName].join(', ');
+      const rawCandidate =
+        (post.thumbnail && !post.thumbnail.startsWith('data:') ? post.thumbnail : '') ||
+        (Array.isArray(post.images)
+          ? post.images.find((img) => typeof img === 'string' && !img.startsWith('data:'))
+          : '') ||
+        '';
+      let postImage = rawCandidate || defaultImage;
+      if (postImage.startsWith('/')) postImage = `${origin}${postImage}`;
+
+      const isoDate = post.date ? `${post.date}T09:00:00+09:00` : new Date().toISOString();
+      const authorName = normalizeEditorialAuthor(post.author);
+      const boardName = post.category === '프로모션' ? 'VIP 프로모션' : '매거진';
+      const boardUrl = post.category === '프로모션' ? `${origin}/promotions/` : `${origin}/community/`;
+
+      applyCommonTags({
+        title: postTitle,
+        description: postDesc,
+        keywords: postKeywords,
+        canonicalUrl,
+        ogType: 'article',
+        image: postImage,
+        author: authorName,
+        publishedTime: isoDate,
+        section: post.category || '매거진',
+      });
+
+      const extractedFaqs = extractFaqItemsFromPost(post);
+      const graph: any[] = [
+        baseNodes.website,
+        baseNodes.organization,
         {
-          '@type': 'Organization',
-          '@id': `${origin}/#organization`,
-          'name': brandName,
-          'url': `${origin}/`,
-          'logo': {
-            '@type': 'ImageObject',
-            '@id': `${origin}/#logo`,
-            'url': `${origin}/logo.jpg`,
-            'caption': `${brandName} 공식 로고`,
-          },
-          'sameAs': [
-            siteConfig.telegramUrl || 'https://t.me/oasis46',
-            siteConfig.kakaoUrl || 'https://open.kakao.com/o/pNldnRKi',
-          ],
-        },
-        {
-          '@type': 'WebSite',
-          '@id': `${origin}/#website`,
-          'name': brandName,
-          'url': `${origin}/`,
-          'publisher': {
-            '@id': `${origin}/#organization`,
-          },
-        },
-        {
-          '@type': 'BlogPosting',
-          '@id': `${postUrl}#article`,
-          'headline': post.title,
-          'articleSection': post.category || '매거진',
-          'description': postDesc,
-          'image': [postImage],
-          'datePublished': post.date ? `${post.date}T00:00:00+09:00` : new Date().toISOString(),
-          'dateModified': post.date ? `${post.date}T00:00:00+09:00` : new Date().toISOString(),
-          'isPartOf': {
-            '@id': `${origin}/#website`,
-          },
-          'author': {
+          '@type': ['Article', 'BlogPosting'],
+          '@id': `${canonicalUrl}#article`,
+          headline: normalizeEditorialCopy(post.title),
+          articleSection: post.category || '매거진',
+          description: postDesc,
+          image: [postImage],
+          datePublished: isoDate,
+          dateModified: isoDate,
+          isPartOf: { '@id': `${origin}/#website` },
+          author: {
             '@type': 'Organization',
             '@id': `${origin}/#organization`,
-            'name': post.author || brandName,
+            name: authorName,
           },
-          'publisher': {
-            '@id': `${origin}/#organization`,
-          },
-          'mainEntityOfPage': {
-            '@type': 'WebPage',
-            '@id': postUrl,
-          },
-        },
-      ],
-    };
-    setStructuredData(jsonLd);
-
-  } else {
-    // 2. Default Home Page SEO
-    const canonicalHomeUrl = `${origin}/`;
-    document.title = defaultTitle;
-
-    setMetaTag('description', defaultDesc);
-    setMetaTag('keywords', defaultKeywords);
-    setMetaTag('author', siteConfig.representative || brandName);
-
-    setCanonicalUrl(canonicalHomeUrl);
-
-    setMetaTag('og:title', defaultTitle, true);
-    setMetaTag('og:description', defaultDesc, true);
-    setMetaTag('og:url', canonicalHomeUrl, true);
-    setMetaTag('og:type', 'website', true);
-    setMetaTag('og:image', defaultImage, true);
-    setMetaTag('og:site_name', brandName, true);
-    setMetaTag('application-name', brandName);
-    setMetaTag('apple-mobile-web-app-title', brandName);
-
-    setMetaTag('twitter:card', 'summary_large_image');
-    setMetaTag('twitter:title', defaultTitle);
-    setMetaTag('twitter:description', defaultDesc);
-    setMetaTag('twitter:image', defaultImage);
-
-    // Organization & WebSite JSON-LD Schema
-    const homeJsonLd = {
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'WebSite',
-          '@id': `${canonicalHomeUrl}#website`,
-          'name': brandName,
-          'alternateName': [
-            '오아시스',
-            '오아시스에이전시',
-            '마닐라 오아시스에이전시',
-            '마닐라 오아시스 에이전시',
-            '마닐라 에이전시 오아시스',
-            'OASIS',
-            'OASIS VIP AGENCY',
-            'oasis46',
-          ],
-          'url': canonicalHomeUrl,
-          'description': defaultDesc,
-          'inLanguage': 'ko-KR',
-          'publisher': {
-            '@id': `${canonicalHomeUrl}#organization`,
-          },
+          publisher: { '@id': `${origin}/#organization` },
+          mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
         },
         {
-          '@type': 'Organization',
-          '@id': `${canonicalHomeUrl}#organization`,
-          'name': brandName,
-          'alternateName': [
-            '오아시스',
-            '오아시스에이전시',
-            '마닐라 오아시스에이전시',
-            '마닐라 오아시스 에이전시',
-            '마닐라 에이전시 오아시스',
-            'OASIS',
-            'OASIS VIP AGENCY',
-            'oasis46',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: '홈', item: `${origin}/` },
+            { '@type': 'ListItem', position: 2, name: boardName, item: boardUrl },
+            { '@type': 'ListItem', position: 3, name: post.title, item: canonicalUrl },
           ],
-          'url': canonicalHomeUrl,
-          'logo': {
-            '@type': 'ImageObject',
-            '@id': `${canonicalHomeUrl}#logo`,
-            'url': `${origin}/logo.jpg`,
-            'caption': `${brandName} 공식 로고`,
-          },
-          'image': `${origin}/logo.jpg`,
-          'description': siteConfig.seoDescription || defaultDesc,
-          'email': siteConfig.email || 'vip@oasis-agent.com',
-          ...(siteConfig.phoneNumber && !/123[- ]4567/.test(siteConfig.phoneNumber)
-            ? { 'telephone': siteConfig.phoneNumber }
-            : {}),
-          'address': {
-            '@type': 'PostalAddress',
-            'addressLocality': 'Parañaque',
-            'addressRegion': 'Metro Manila',
-            'addressCountry': 'PH',
-          },
-          'areaServed': ['KR', 'PH'],
-          'contactPoint': [
+        },
+      ];
+
+      if (extractedFaqs.length > 0) {
+        graph.push({
+          '@type': 'FAQPage',
+          mainEntity: extractedFaqs.map((f) => ({
+            '@type': 'Question',
+            name: f.question,
+            acceptedAnswer: { '@type': 'Answer', text: f.answer },
+          })),
+        });
+      }
+
+      setStructuredData({ '@context': 'https://schema.org', '@graph': graph });
+      return;
+    }
+
+    // 2. Partner Resort Detail Route (/resorts/:slug)
+    if (route.type === 'resort') {
+      const resort = RESORTS_DATA[route.slug];
+      if (resort) {
+        const canonicalUrl = `${origin}/resorts/${resort.slug}/`;
+        const resortImage = resort.heroImage.startsWith('/') ? `${origin}${resort.heroImage}` : resort.heroImage;
+
+        applyCommonTags({
+          title: resort.seoTitle,
+          description: resort.seoDescription,
+          keywords: resort.seoKeywords,
+          canonicalUrl,
+          ogType: 'website',
+          image: resortImage,
+          author: EDITORIAL_TEAM_NAME,
+        });
+
+        setStructuredData({
+          '@context': 'https://schema.org',
+          '@graph': [
+            baseNodes.website,
+            baseNodes.organization,
             {
-              '@type': 'ContactPoint',
-              'contactType': 'customer service',
-              'email': siteConfig.email || 'vip@oasis-agent.com',
-              'url': siteConfig.kakaoUrl || 'https://open.kakao.com/o/pNldnRKi',
-              ...(siteConfig.phoneNumber && !/123[- ]4567/.test(siteConfig.phoneNumber)
-                ? { 'telephone': siteConfig.phoneNumber }
-                : {}),
-              'areaServed': ['KR', 'PH'],
-              'availableLanguage': ['Korean', 'English'],
+              '@type': 'LodgingBusiness',
+              '@id': `${canonicalUrl}#resort`,
+              name: resort.name,
+              alternateName: resort.englishName,
+              url: canonicalUrl,
+              image: resortImage,
+              description: resort.seoDescription,
+              address: {
+                '@type': 'PostalAddress',
+                streetAddress: resort.mapAddress,
+                addressRegion: resort.area === '클락' ? 'Pampanga' : 'Metro Manila',
+                addressCountry: 'PH',
+              },
+            },
+            {
+              '@type': 'FAQPage',
+              '@id': `${canonicalUrl}#faq`,
+              mainEntity: resort.faqs.map((faq) => ({
+                '@type': 'Question',
+                name: faq.question,
+                acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+              })),
+            },
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: '홈', item: `${origin}/` },
+                { '@type': 'ListItem', position: 2, name: '제휴 리조트', item: `${origin}/#casino` },
+                { '@type': 'ListItem', position: 3, name: resort.name, item: canonicalUrl },
+              ],
             },
           ],
-          'sameAs': [
-            siteConfig.telegramUrl || 'https://t.me/oasis46',
-            siteConfig.kakaoUrl || 'https://open.kakao.com/o/pNldnRKi',
-          ],
-          'knowsAbout': [
-            'https://en.wikipedia.org/wiki/Okada_Manila',
-            'https://en.wikipedia.org/wiki/Solaire_Resort_%26_Casino',
-            'https://en.wikipedia.org/wiki/City_of_Dreams_Manila',
-            'https://en.wikipedia.org/wiki/PAGCOR',
-            'https://en.wikipedia.org/wiki/Entertainment_City',
+        });
+        return;
+      }
+    }
+
+    // 3. Other Clean Standalone Routes
+    const routeMetaMap: Record<string, { title: string; desc: string; path: string; crumb: string }> = {
+      promotions: {
+        title: `VIP 특별 프로모션 & 프리룸 혜택 | ${brandName}`,
+        desc: '필리핀 마닐라 오카다·솔레어·COD·뉴포트 및 클락 한 카지노 5성급 호텔 무료 숙박권, 항공권 지원, 롤링 정산 프로모션 안내.',
+        path: '/promotions/',
+        crumb: '프로모션',
+      },
+      concierge: {
+        title: `VIP 컨시어지 이용절차 & 자주 묻는 질문 | ${brandName}`,
+        desc: '사전 상담부터 5성급 호텔 프리룸 예약, 공항 VIP 패스트트랙, 전용 차량 의전 및 24시간 한국인 매니저 케어 이용 절차를 안내합니다.',
+        path: '/concierge/',
+        crumb: 'VIP 컨시어지 이용절차',
+      },
+      about: {
+        title: `오아시스 에이전시 소개 — 13년 필리핀 현지 직영 | ${brandName}`,
+        desc: 'PAGCOR·GAB·PCSO 공인 파트너십 기반 13년 무사고 필리핀 마닐라·클락 직영 VIP 에이전시 오아시스를 소개합니다.',
+        path: '/about/',
+        crumb: '오아시스 소개',
+      },
+      community: {
+        title: `VIP 매거진 & 마닐라·클락 여행 가이드 | ${brandName}`,
+        desc: '마닐라 및 클락 카지노 호텔 룸타입 비교, 파인다이닝, 스파, 치안·환율 등 오아시스 에디토리얼 팀의 최신 현지 가이드 아카이브.',
+        path: '/community/',
+        crumb: '커뮤니티 매거진',
+      },
+      privacy: {
+        title: `개인정보처리방침 | ${brandName}`,
+        desc: `${brandName} 공식 웹사이트 개인정보처리방침 및 개인정보 보호책임자 안내 페이지입니다.`,
+        path: '/privacy/',
+        crumb: '개인정보처리방침',
+      },
+      terms: {
+        title: `이용약관 | ${brandName}`,
+        desc: `${brandName} 공식 VIP 컨시어지 및 웹사이트 서비스 이용약관 안내 페이지입니다.`,
+        path: '/terms/',
+        crumb: '이용약관',
+      },
+    };
+
+    if (route.type !== 'home' && route.type !== 'magazine' && routeMetaMap[route.type]) {
+      const meta = routeMetaMap[route.type];
+      const canonicalUrl = `${origin}${meta.path}`;
+      applyCommonTags({
+        title: meta.title,
+        description: meta.desc,
+        keywords: defaultKeywords,
+        canonicalUrl,
+        ogType: 'website',
+        image: defaultImage,
+        author: EDITORIAL_TEAM_NAME,
+      });
+
+      const graph: any[] = [
+        baseNodes.website,
+        baseNodes.organization,
+        {
+          '@type': 'WebPage',
+          '@id': `${canonicalUrl}#webpage`,
+          url: canonicalUrl,
+          name: meta.title,
+          description: meta.desc,
+          isPartOf: { '@id': `${origin}/#website` },
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: '홈', item: `${origin}/` },
+            { '@type': 'ListItem', position: 2, name: meta.crumb, item: canonicalUrl },
           ],
         },
-      ],
-    };
-    setStructuredData(homeJsonLd);
-  }
+      ];
+
+      if (route.type === 'concierge' && faqs.length > 0) {
+        graph.push({
+          '@type': 'FAQPage',
+          '@id': `${canonicalUrl}#faq`,
+          mainEntity: faqs.map((faq) => ({
+            '@type': 'Question',
+            name: faq.question,
+            acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+          })),
+        });
+      }
+
+      setStructuredData({ '@context': 'https://schema.org', '@graph': graph });
+      return;
+    }
+
+    // 4. Default Home Page SEO (/)
+    const canonicalHomeUrl = `${origin}/`;
+    applyCommonTags({
+      title: defaultTitle,
+      description: defaultDesc,
+      keywords: defaultKeywords,
+      canonicalUrl: canonicalHomeUrl,
+      ogType: 'website',
+      image: defaultImage,
+      author: SITE_CONFIG.representative || brandName,
+    });
+
+    const homeGraph: any[] = [baseNodes.website, baseNodes.organization];
+    if (faqs.length > 0) {
+      homeGraph.push({
+        '@type': 'FAQPage',
+        '@id': `${canonicalHomeUrl}#faq`,
+        mainEntity: faqs.slice(0, 6).map((faq) => ({
+          '@type': 'Question',
+          name: faq.question,
+          acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+        })),
+      });
+    }
+
+    setStructuredData({ '@context': 'https://schema.org', '@graph': homeGraph });
   } catch (err) {
     console.warn('Failed to apply SEO meta tags:', err);
   }
+}
+
+/**
+ * Backward-compatible wrapper preserving applySEO(post, siteConfig) callers
+ */
+export function applySEO(post: PostItem | null, siteConfig: SiteConfig) {
+  const route: AppRouteView = post
+    ? { type: 'magazine', slug: getPostSlug(post) }
+    : { type: 'home' };
+  applyPageSEO(route, post, siteConfig);
 }

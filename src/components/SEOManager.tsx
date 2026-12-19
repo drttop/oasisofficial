@@ -3,6 +3,7 @@ import { useSite } from '../context/SiteContext';
 import { applyPageSEO, findPostByIdOrAlias } from '../utils/seo';
 import { getPostSlug } from '../utils/slug';
 import { navigateToPath, navigateToSection, KNOWN_SECTIONS, parsePathnameToRoute } from '../utils/navigation';
+import { hasBoardRestoreScroll } from '../utils/boardState';
 
 export const SEOManager: React.FC = () => {
   const {
@@ -322,7 +323,9 @@ export const SEOManager: React.FC = () => {
       if (nextRoute.type === 'community') {
         setActiveInfoModal('community');
         setActiveRoute(nextRoute);
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        if (!hasBoardRestoreScroll('community')) {
+          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        }
         return;
       }
       if (
@@ -332,12 +335,18 @@ export const SEOManager: React.FC = () => {
       ) {
         setActiveInfoModal(null);
         setActiveRoute(nextRoute);
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        if (nextRoute.type !== 'promotions' || !hasBoardRestoreScroll('promotion')) {
+          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        }
         return;
       }
 
       setActiveInfoModal(null);
       setActiveRoute({ type: 'home' });
+
+      if (hasBoardRestoreScroll('home-community') || hasBoardRestoreScroll('home-promotion')) {
+        return;
+      }
 
       const hash = window.location.hash.replace(/^#/, '');
       if (hash && KNOWN_SECTIONS.includes(hash)) {

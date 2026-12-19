@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSite } from '../context/SiteContext';
 import { Menu, X, ChevronRight } from 'lucide-react';
 import { navigateToPath, navigateToSection } from '../utils/navigation';
+import { clearBoardState, clearPostOriginBoard } from '../utils/boardState';
 
 export const Header: React.FC = () => {
   const {
@@ -82,6 +83,8 @@ export const Header: React.FC = () => {
     }
 
     if (cleanHref === '/community') {
+      clearBoardState('community');
+      clearPostOriginBoard();
       setActiveInfoModal('community');
       setActiveRoute({ type: 'community' });
       navigateToPath('/community/', { scrollTop: true });
@@ -89,6 +92,8 @@ export const Header: React.FC = () => {
     }
 
     if (cleanHref === '/promotions') {
+      clearBoardState('promotion');
+      clearPostOriginBoard();
       setActiveInfoModal(null);
       setActiveRoute({ type: 'promotions' });
       navigateToPath('/promotions/', { scrollTop: true });

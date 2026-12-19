@@ -3,6 +3,7 @@ import { useSite } from '../context/SiteContext';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { RESORT_LIST, FOOTER_RESORT_LIST } from '../data/resortsData';
 import { navigateToPath } from '../utils/navigation';
+import { clearBoardState, clearPostOriginBoard } from '../utils/boardState';
 import { ResortSlug } from '../types';
 import { Mail, Phone, MessageCircle, Send, Clock, ShieldCheck } from 'lucide-react';
 
@@ -57,8 +58,15 @@ export const Footer: React.FC = () => {
       setActiveInfoModal('process');
       setActiveRoute({ type: 'concierge' });
     } else if (routeType === 'community') {
+      clearBoardState('community');
+      clearPostOriginBoard();
       setActiveInfoModal('community');
       setActiveRoute({ type: 'community' });
+    } else if (routeType === 'promotions') {
+      clearBoardState('promotion');
+      clearPostOriginBoard();
+      setActiveInfoModal(null);
+      setActiveRoute({ type: 'promotions' });
     } else {
       setActiveInfoModal(null);
       setActiveRoute({ type: routeType } as any);

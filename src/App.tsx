@@ -8,6 +8,7 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { Settings } from 'lucide-react';
 import { navigateToPath, navigateToSection } from './utils/navigation';
 import { getPostSlug } from './utils/slug';
+import { getPostOriginBoard, hasBoardRestoreScroll } from './utils/boardState';
 import { ResortSlug, PostItem } from './types';
 
 // Code-split below-the-fold sections and standalone route views
@@ -138,16 +139,32 @@ const MainAppContent: React.FC = () => {
   };
 
   const handleBackToCommunity = () => {
+    const origin = getPostOriginBoard();
     const isPromotion = selectedPost?.category === '프로모션';
     setSelectedPost(null);
-    if (isPromotion) {
+
+    if (origin === 'home-community') {
+      setActiveInfoModal(null);
+      setActiveRoute({ type: 'home' });
+      navigateToPath('/', { scrollTop: false });
+      return;
+    }
+
+    if (origin === 'home-promotion') {
+      setActiveInfoModal(null);
+      setActiveRoute({ type: 'home' });
+      navigateToPath('/', { scrollTop: false });
+      return;
+    }
+
+    if (origin === 'promotion' || (!origin && isPromotion)) {
       setActiveInfoModal(null);
       setActiveRoute({ type: 'promotions' });
-      navigateToPath('/promotions/', { scrollTop: true });
+      navigateToPath('/promotions/', { scrollTop: !hasBoardRestoreScroll('promotion') });
     } else {
       setActiveInfoModal('community');
       setActiveRoute({ type: 'community' });
-      navigateToPath('/community/', { scrollTop: true });
+      navigateToPath('/community/', { scrollTop: !hasBoardRestoreScroll('community') });
     }
   };
 
@@ -290,6 +307,7 @@ const MainAppContent: React.FC = () => {
           <PhilippinesSection />
           <CasinoSection />
           <PromotionSection />
+          <CommunitySection />
           <HomeCommunityArchive />
         </Suspense>
       </>

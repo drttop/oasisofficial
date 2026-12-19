@@ -18,8 +18,23 @@ import { navigateToPath } from '../../utils/navigation';
 import { isMapInContent, stripFormattingTags } from '../../utils/postContent';
 import { getResponsiveImageProps } from '../../utils/imageOptimizer';
 import { initialPosts } from '../../data/initialData';
+import {
+  BoardKey,
+  consumeBoardRestoreScroll,
+  loadBoardState,
+  saveBoardState,
+  setPostOriginBoard,
+} from '../../utils/boardState';
 
-const POSTS_PER_PAGE = 9;
+const DESKTOP_POSTS_PER_PAGE = 9; // 3 cols x 3 rows
+const MOBILE_POSTS_PER_PAGE = 6;  // 2 cols x 3 rows
+
+function getInitialIsDesktop(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return true;
+  }
+  return window.matchMedia('(min-width: 1024px)').matches;
+}
 
 const COMMUNITY_CATEGORIES = [
   { id: 'all', label: '전체보기' },
@@ -45,14 +60,62 @@ export const CommunitySection: React.FC<CommunitySectionProps> = ({ isStandalone
     setActiveRoute,
     refreshCloudData,
   } = useSite();
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [currentPage, setCurrentPage] = useState<number>(1);
+  const boardKey: BoardKey = isStandalone ? 'community' : 'home-community';
+  const [selectedCategory, setSelectedCategory] = useState<string>(() => {
+    return loadBoardState(boardKey)?.category || 'all';
+  });
+  const [searchQuery, setSearchQuery] = useState<string>(() => {
+    return loadBoardState(boardKey)?.search || '';
+  });
+  const [currentPage, setCurrentPage] = useState<number>(() => {
+    return loadBoardState(boardKey)?.page || 1;
+  });
+  const [isDesktopGrid, setIsDesktopGrid] = useState<boolean>(getInitialIsDesktop);
+  const postsPerPage = isDesktopGrid ? DESKTOP_POSTS_PER_PAGE : MOBILE_POSTS_PER_PAGE;
+
+  // Match Tailwind lg:grid-cols-3 breakpoint (1024px)
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const handleChange = (e: MediaQueryListEvent) => setIsDesktopGrid(e.matches);
+    setIsDesktopGrid(mq.matches);
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', handleChange);
+      return () => mq.removeEventListener('change', handleChange);
+    }
+    mq.addListener(handleChange);
+    return () => mq.removeListener(handleChange);
+  }, []);
 
   // On-demand refresh: fetch latest posts from cloud only when Community view is actively mounted
   useEffect(() => {
-    refreshCloudData(false);
-  }, []);
+    if (isStandalone) {
+      refreshCloudData(false);
+    }
+  }, [isStandalone]);
+
+  // Restore scroll position when returning from a post detail view
+  useEffect(() => {
+    const { shouldRestore, scrollY } = consumeBoardRestoreScroll(boardKey);
+    if (!shouldRestore) return;
+
+    const restore = () => {
+      if (typeof scrollY === 'number' && scrollY > 0) {
+        window.scrollTo({ top: scrollY, behavior: 'instant' as ScrollBehavior });
+      } else {
+        const element = document.getElementById('community');
+        if (element) {
+          const headerOffset = 80;
+          const offsetPosition = Math.max(0, element.getBoundingClientRect().top + window.pageYOffset - headerOffset);
+          window.scrollTo({ top: offsetPosition, behavior: 'instant' as ScrollBehavior });
+        }
+      }
+    };
+
+    window.requestAnimationFrame(restore);
+    const timer = setTimeout(restore, 120);
+    return () => clearTimeout(timer);
+  }, [boardKey]);
 
   // Exclude '공지사항' and '프로모션' (프로모션 is in its own dedicated board)
   const communityPosts = posts.filter(
@@ -83,25 +146,32 @@ export const CommunitySection: React.FC<CommunitySectionProps> = ({ isStandalone
     );
   });
 
-  const totalPages = Math.max(1, Math.ceil(filteredPosts.length / POSTS_PER_PAGE));
+  const totalPages = Math.max(1, Math.ceil(filteredPosts.length / postsPerPage));
   const validCurrentPage = Math.min(currentPage, totalPages);
   const paginatedPosts = filteredPosts.slice(
-    (validCurrentPage - 1) * POSTS_PER_PAGE,
-    validCurrentPage * POSTS_PER_PAGE
+    (validCurrentPage - 1) * postsPerPage,
+    validCurrentPage * postsPerPage
   );
+
+  const persistCurrentState = (next: { page: number; category: string; search: string; scrollY?: number; restoreScroll?: boolean }) => {
+    saveBoardState(boardKey, next);
+  };
 
   const handleCategoryChange = (catId: string) => {
     setSelectedCategory(catId);
     setCurrentPage(1);
+    persistCurrentState({ page: 1, category: catId, search: searchQuery });
   };
 
   const handleSearchChange = (query: string) => {
     setSearchQuery(query);
     setCurrentPage(1);
+    persistCurrentState({ page: 1, category: selectedCategory, search: query });
   };
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
+    persistCurrentState({ page, category: selectedCategory, search: searchQuery });
     window.requestAnimationFrame(() => {
       const element = document.getElementById('community');
       if (element) {
@@ -116,6 +186,15 @@ export const CommunitySection: React.FC<CommunitySectionProps> = ({ isStandalone
   const handleOpenPost = (post: PostItem) => {
     const slug = getPostSlug(post);
     incrementPostView(post.id);
+    const currentScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
+    persistCurrentState({
+      page: validCurrentPage,
+      category: selectedCategory,
+      search: searchQuery,
+      scrollY: currentScrollY,
+      restoreScroll: true,
+    });
+    setPostOriginBoard(boardKey);
     if (typeof window !== 'undefined') {
       try {
         sessionStorage.setItem('oasis_current_board', 'community');
@@ -149,21 +228,23 @@ export const CommunitySection: React.FC<CommunitySectionProps> = ({ isStandalone
     <section id="community" className="py-10 sm:py-20 bg-white text-slate-900 scroll-mt-20">
       <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
         
-        {/* Back to Home Navigation Button */}
-        <div className="mb-6 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveInfoModal(null);
-              setActiveRoute({ type: 'home' });
-              navigateToPath('/', { scrollTop: true });
-            }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 font-bold text-xs transition-colors cursor-pointer"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            <span>메인 화면으로 돌아가기</span>
-          </button>
-        </div>
+        {/* Back to Home Navigation Button (standalone view only) */}
+        {isStandalone && (
+          <div className="mb-6 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveInfoModal(null);
+                setActiveRoute({ type: 'home' });
+                navigateToPath('/', { scrollTop: true });
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 font-bold text-xs transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>메인 화면으로 돌아가기</span>
+            </button>
+          </div>
+        )}
 
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-2 mb-6 sm:mb-8">
@@ -241,6 +322,7 @@ export const CommunitySection: React.FC<CommunitySectionProps> = ({ isStandalone
                   setSelectedCategory('all');
                   setSearchQuery('');
                   setCurrentPage(1);
+                  persistCurrentState({ page: 1, category: 'all', search: '' });
                 }}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-300 transition-colors cursor-pointer"
               >
@@ -283,8 +365,8 @@ export const CommunitySection: React.FC<CommunitySectionProps> = ({ isStandalone
                       <img
                         {...getResponsiveImageProps(cardImage, 600, '(max-width: 640px) 380px, (max-width: 1024px) 50vw, 380px')}
                         alt={`${post.title} — 오아시스 ${post.category} 가이드 대표 이미지`}
-                        loading={isTopCard ? 'eager' : 'lazy'}
-                        fetchPriority={isTopCard ? 'high' : 'auto'}
+                        loading={isStandalone && isTopCard ? 'eager' : 'lazy'}
+                        fetchPriority={isStandalone && isTopCard ? 'high' : 'auto'}
                         decoding="async"
                         width={600}
                         height={360}
@@ -398,7 +480,7 @@ export const CommunitySection: React.FC<CommunitySectionProps> = ({ isStandalone
 
           {/* Pagination Controls */}
           {totalPages > 1 && (
-            <div className="mt-10 sm:mt-12 flex items-center justify-center gap-1.5 sm:gap-2">
+            <div className="mt-10 sm:mt-12 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
               {/* Prev button */}
               <button
                 onClick={() => handlePageChange(Math.max(1, validCurrentPage - 1))}

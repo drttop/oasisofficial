@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSite } from '../../context/SiteContext';
 import { PostItem } from '../../types';
 import {
@@ -11,14 +11,19 @@ import {
   Sparkles,
   Camera,
   MapPin,
-  Percent,
-  FileText,
 } from 'lucide-react';
 import { getPostPath, getPostSlug, normalizeEditorialAuthor } from '../../utils/slug';
 import { navigateToPath } from '../../utils/navigation';
 import { isMapInContent, stripFormattingTags } from '../../utils/postContent';
 import { getResponsiveImageProps } from '../../utils/imageOptimizer';
 import { initialPosts } from '../../data/initialData';
+import {
+  BoardKey,
+  consumeBoardRestoreScroll,
+  loadBoardState,
+  saveBoardState,
+  setPostOriginBoard,
+} from '../../utils/boardState';
 
 const POSTS_PER_PAGE = 6;
 
@@ -35,8 +40,36 @@ export const PromotionSection: React.FC<PromotionSectionProps> = ({ isStandalone
     setActiveInfoModal,
     setActiveRoute,
   } = useSite();
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [currentPage, setCurrentPage] = useState<number>(1);
+  const boardKey: BoardKey = isStandalone ? 'promotion' : 'home-promotion';
+  const [searchQuery, setSearchQuery] = useState<string>(() => {
+    return loadBoardState(boardKey)?.search || '';
+  });
+  const [currentPage, setCurrentPage] = useState<number>(() => {
+    return loadBoardState(boardKey)?.page || 1;
+  });
+
+  // Restore scroll position when returning from a promotion detail view
+  useEffect(() => {
+    const { shouldRestore, scrollY } = consumeBoardRestoreScroll(boardKey);
+    if (!shouldRestore) return;
+
+    const restore = () => {
+      if (typeof scrollY === 'number' && scrollY > 0) {
+        window.scrollTo({ top: scrollY, behavior: 'instant' as ScrollBehavior });
+      } else {
+        const element = document.getElementById('promotion');
+        if (element) {
+          const headerOffset = 80;
+          const offsetPosition = Math.max(0, element.getBoundingClientRect().top + window.pageYOffset - headerOffset);
+          window.scrollTo({ top: offsetPosition, behavior: 'instant' as ScrollBehavior });
+        }
+      }
+    };
+
+    window.requestAnimationFrame(restore);
+    const timer = setTimeout(restore, 120);
+    return () => clearTimeout(timer);
+  }, [boardKey]);
 
   // Dedicated Promotion posts filter
   const promotionPosts = posts.filter((post) => post.category === '프로모션');
@@ -61,10 +94,12 @@ export const PromotionSection: React.FC<PromotionSectionProps> = ({ isStandalone
   const handleSearchChange = (query: string) => {
     setSearchQuery(query);
     setCurrentPage(1);
+    saveBoardState(boardKey, { page: 1, search: query });
   };
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
+    saveBoardState(boardKey, { page, search: searchQuery });
     window.requestAnimationFrame(() => {
       const element = document.getElementById('promotion');
       if (element) {
@@ -79,6 +114,14 @@ export const PromotionSection: React.FC<PromotionSectionProps> = ({ isStandalone
   const handleOpenPost = (post: PostItem) => {
     const slug = getPostSlug(post);
     incrementPostView(post.id);
+    const currentScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
+    saveBoardState(boardKey, {
+      page: validCurrentPage,
+      search: searchQuery,
+      scrollY: currentScrollY,
+      restoreScroll: true,
+    });
+    setPostOriginBoard(boardKey);
     if (typeof window !== 'undefined') {
       try {
         sessionStorage.setItem('oasis_current_board', 'promotion');
@@ -291,7 +334,7 @@ export const PromotionSection: React.FC<PromotionSectionProps> = ({ isStandalone
 
             {/* Pagination Controls */}
             {totalPages > 1 && (
-              <div className="mt-8 sm:mt-10 flex items-center justify-center gap-1.5 sm:gap-2">
+              <div className="mt-8 sm:mt-10 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
                   onClick={() => handlePageChange(validCurrentPage - 1)}
@@ -329,23 +372,6 @@ export const PromotionSection: React.FC<PromotionSectionProps> = ({ isStandalone
               </div>
             )}
 
-            {/* Direct Link to Community & Magazine */}
-            <div className="mt-12 sm:mt-16 text-center">
-              <a
-                href="/community/"
-                onClick={(e) => {
-                  e.preventDefault();
-                  setActiveInfoModal('community');
-                  setActiveRoute({ type: 'community' });
-                  navigateToPath('/community/', { scrollTop: true });
-                }}
-                className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#30308A] to-[#1E1E4F] hover:from-[#3d3dc2] hover:to-[#28286a] text-white font-bold text-xs sm:text-sm shadow-xl hover:shadow-2xl hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer border border-white/10 no-underline"
-              >
-                <FileText className="w-4 h-4 text-[#E5B54F]" />
-                <span>오아시스 커뮤니티 &amp; 매거진 전체보기</span>
-                <ChevronRight className="w-4 h-4 text-[#E5B54F]" />
-              </a>
-            </div>
           </>
         )}
       </div>

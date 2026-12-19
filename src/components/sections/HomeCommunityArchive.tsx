@@ -3,6 +3,7 @@ import { useSite } from '../../context/SiteContext';
 import { PostItem } from '../../types';
 import { getPostPath, getPostSlug } from '../../utils/slug';
 import { navigateToPath } from '../../utils/navigation';
+import { clearBoardState, clearPostOriginBoard, setPostOriginBoard } from '../../utils/boardState';
 
 export const HomeCommunityArchive: React.FC = () => {
   const {
@@ -27,9 +28,10 @@ export const HomeCommunityArchive: React.FC = () => {
     e.preventDefault();
     const slug = getPostSlug(post);
     incrementPostView(post.id);
+    const isPromo = post.category === '프로모션';
+    setPostOriginBoard(isPromo ? 'promotion' : 'community');
     if (typeof window !== 'undefined') {
       try {
-        const isPromo = post.category === '프로모션';
         sessionStorage.setItem('oasis_current_board', isPromo ? 'promotion' : 'community');
         sessionStorage.setItem('oasis_last_post_category', post.category);
       } catch {}
@@ -57,6 +59,8 @@ export const HomeCommunityArchive: React.FC = () => {
             href="/community/"
             onClick={(e) => {
               e.preventDefault();
+              clearBoardState('community');
+              clearPostOriginBoard();
               setSelectedPost(null);
               setActiveInfoModal('community');
               setActiveRoute({ type: 'community' });

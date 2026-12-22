@@ -521,8 +521,11 @@ export function inferRelatedResorts(post = {}) {
 
 export const MAX_SITE_SEO_DESCRIPTION_LENGTH = 80;
 
+export const DEFAULT_SITE_SEO_TITLE =
+  '마닐라 에이전시 추천·비교 | 오아시스 에이전시 공식 VIP 가이드';
+
 export const DEFAULT_SITE_SEO_DESCRIPTION =
-  '오아시스 에이전시 - 필리핀 마닐라·클락 공식 VIP. 오카다, 솔레어, COD, 뉴포트 5성급 호텔 프리룸, 전용차량 픽업, 1:1 케어';
+  '마닐라 에이전시 오아시스 공식 가이드. 필리핀 마닐라 카지노 오카다·솔레어·COD·뉴포트 공항 픽업·프리룸·1:1 전담 케어 제공.';
 
 /**
  * Ensures homepage meta/OG description stays strictly within Naver's 80-character limit
@@ -534,11 +537,148 @@ export function normalizeSiteSeoDescription(rawDesc = '', maxLen = MAX_SITE_SEO_
   if (!cleaned) return DEFAULT_SITE_SEO_DESCRIPTION;
   if (cleaned.length <= maxLen) return cleaned;
 
-  // Upgrade the legacy 86-char default cleanly without awkward truncation
-  if (cleaned.includes('필리핀 마닐라&클락 리조트 공식 VIP 에이전트')) {
+  // Upgrade legacy default descriptions cleanly without awkward truncation
+  if (
+    cleaned.includes('필리핀 마닐라&클락 리조트 공식 VIP 에이전트') ||
+    cleaned.includes('오아시스 에이전시 - 필리핀 마닐라·클락 공식 VIP')
+  ) {
     return DEFAULT_SITE_SEO_DESCRIPTION;
   }
 
-  return formatSeoDescription(cleaned, Math.min(maxLen, 78));
+  return formatSeoDescription(cleaned, '', DEFAULT_SITE_SEO_DESCRIPTION, 50, Math.min(maxLen, 78));
+}
+
+/**
+ * Builds descriptive, non-repetitive image alt text from post title, category, resort hint, and caption
+ */
+export function buildSemanticImageAlt({
+  title = '',
+  category = '',
+  resortHint = '',
+  summary = '',
+  caption = '',
+  index = 0,
+} = {}) {
+  const cleanCaption = stripMarkupForMeta(caption);
+  if (cleanCaption && cleanCaption.length >= 4) {
+    return cleanCaption.slice(0, 120);
+  }
+  const cleanTitle = stripMarkupForMeta(title) || `${BRAND_NAME} VIP 가이드`;
+  const cleanResort = stripMarkupForMeta(resortHint);
+  const cleanCategory = stripMarkupForMeta(category);
+  const roleLabels = [
+    '대표 전경 및 핵심 포인트',
+    '시설 및 이용 환경 안내',
+    '세부 혜택 및 공간 구성',
+    '현장 가이드 및 위치 정보',
+    '추가 안내 및 체크포인트',
+    '이용 팁 및 참고 자료',
+  ];
+  const role = roleLabels[index % roleLabels.length];
+  const parts = [cleanTitle];
+  if (cleanResort && !cleanTitle.includes(cleanResort)) {
+    parts.push(cleanResort);
+  }
+  if (cleanCategory && !cleanTitle.includes(cleanCategory)) {
+    parts.push(cleanCategory);
+  }
+  parts.push(role);
+  const joined = parts.join(' — ');
+  if (joined.length <= 125) return joined;
+  const fallbackSnippet = stripMarkupForMeta(summary).slice(0, 40);
+  return fallbackSnippet && !cleanTitle.includes(fallbackSnippet)
+    ? `${cleanTitle.slice(0, 75)} ${fallbackSnippet}`.trim()
+    : cleanTitle.slice(0, 110);
+}
+
+/**
+ * Curated, article-specific FAQs for core "마닐라 에이전시" guides
+ * Rendered visibly on the post detail page AND emitted as FAQPage JSON-LD
+ */
+export const CORE_GUIDE_FAQS = {
+  'manila-casino-agency-complete-guide-resort-airport-rates': [
+    {
+      question: '마닐라 에이전시 이용 시 일반 여행사 패키지와 가장 큰 차이는 무엇인가요?',
+      answer:
+        '일반 패키지는 정해진 단체 일정과 호텔 요금을 그대로 부담하지만, 마닐라 에이전시(오아시스)는 PAGCOR 라이선스 제휴 리조트(오카다·솔레어·COD·뉴포트)와의 직통 연계를 통해 5성급 프리룸 조건, 공항 VIP 패스트트랙, 전용 차량 픽업, 1:1 한국인 전담 케어를 맞춤 제공합니다.',
+    },
+    {
+      question: '공항 픽업과 5성급 호텔 프리룸은 어떤 기준으로 제공되나요?',
+      answer:
+        '방문 일정, 희망 리조트(오카다·솔레어·COD·뉴포트 등), 예상 이용 규모에 따라 5성급 객실 무료 지원(프리룸) 및 마닐라(NAIA) 공항 단독 리무진 픽업 조건이 달라집니다. 출발 전 상담 단계에서 모든 기준과 포함 사항을 투명하게 사전 안내해 드립니다.',
+    },
+    {
+      question: '처음 방문하는 초보자도 마닐라 에이전시를 이용할 수 있나요?',
+      answer:
+        '네, 만 18세 이상 성인 고객이라면 첫 방문자도 부담 없이 이용하실 수 있습니다. 입국 수속부터 환전·정산 안내, 리조트 내 레스토랑·스파 예약 및 이동 동선까지 현지 전담 매니저가 1:1로 밀착 지원합니다.',
+    },
+  ],
+  'why-manila-casino-agency-cost-benefits-guide': [
+    {
+      question: '마닐라 카지노 에이전시를 통하면 실제 비용이 절약되나요?',
+      answer:
+        '직접 예약 시 발생하는 5성급 호텔 숙박비, 공항 이동 교통비, 현지 통역 및 예약 대행 비용을 제휴 조건과 프리룸·픽업 혜택으로 크게 절감할 수 있습니다. 별도의 숨겨진 수수료 없이 사전에 협의된 기준만 적용됩니다.',
+    },
+    {
+      question: '정산 과정은 안전하고 투명하게 이루어지나요?',
+      answer:
+        '오아시스 에이전시는 13년 현지 직영 무사고 운영 원칙에 따라 이용 종료 즉시 원화·페소·달러 등 고객님이 원하시는 통화로 투명하게 실시간 정산을 진행하며, 개인정보 보호를 철저히 준수합니다.',
+    },
+    {
+      question: '오카다·솔레어·COD·뉴포트 외에 클락 지역도 지원하나요?',
+      answer:
+        '네, 마닐라 엔터테인먼트 시티와 뉴포트 시티 주요 제휴 리조트는 물론 클락 자유경제구역의 한 카지노 리조트와 골프 투어 연계 컨시어지 서비스도 동일하게 지원합니다.',
+    },
+  ],
+  'manila-casino-agent-vs-agency-comparison': [
+    {
+      question: '개인 에이전트와 공식 마닐라 에이전시의 차이점은 무엇인가요?',
+      answer:
+        '개인 에이전트는 1인 운영 특성상 일정 변경, 야간 응대, 비상 상황 대처나 정산 안정성에 한계가 있을 수 있습니다. 반면 오아시스 같은 현지 직영 에이전시는 다수의 전담 한국인 매니저가 24시간 교대 상주하며 체계적인 객실·차량·정산 시스템을 운영합니다.',
+    },
+    {
+      question: '신뢰할 수 있는 마닐라 에이전시를 고르는 체크포인트는 무엇인가요?',
+      answer:
+        'PAGCOR 라이선스 리조트와의 공식 제휴 여부, 현지 상주 운영 연혁(오아시스 13년 현지 직영), 24시간 실시간 응대 채널, 사전 조건 고지의 투명성, 그리고 실제 이용 절차와 정책 페이지의 명확한 공개 여부를 반드시 확인해야 합니다.',
+    },
+    {
+      question: '일정 도중 리조트를 옮기고 싶을 때도 지원이 가능한가요?',
+      answer:
+        '네, 마닐라 에이전시 직영 네트워크를 통해 오카다·솔레어·COD·뉴포트 간 객실 이동 및 전용 차량 배차도 현지에서 즉시 조율할 수 있습니다.',
+    },
+  ],
+  'manila-oasis-agency-difference-simultaneous-care': [
+    {
+      question: '오아시스 에이전시만의 1:1 동시 케어 시스템은 무엇인가요?',
+      answer:
+        '항공·호텔 예약 담당과 현지 의전·살롱 전담 매니저가 유기적으로 연계되어 공항 입국 패스트트랙부터 차량 이동, 숙소 체크인, 다이닝·스파 예약, 정산까지 대기 시간 없이 동시에 케어하는 시스템입니다.',
+    },
+    {
+      question: '오아시스 에이전시의 운영 경력과 연락 채널은 어떻게 되나요?',
+      answer:
+        '오아시스 에이전시는 2011년 설립 이래 13년 현지 직영으로 운영되며, 24시간 공식 카카오톡(oasis66), 텔레그램(@oasis46), 공식 이메일(tony530421@gmail.com)을 통해 연중무휴 1:1 상담을 제공합니다.',
+    },
+    {
+      question: '상담 시 개인정보는 어떻게 보호되나요?',
+      answer:
+        '문의 및 예약에 필요한 최소한의 일정 정보만 확인하며, 이용 종료 후 고객 개인정보는 내부 개인정보처리방침에 따라 안전하게 파기·관리됩니다.',
+    },
+  ],
+};
+
+/**
+ * Returns curated FAQs for core Manila agency guide articles (empty array for others)
+ */
+export function getGuideFaqsForPost(post) {
+  if (!post) return [];
+  const slug = typeof post === 'string' ? toKebabAscii(post) : getPostSlug(post);
+  const direct = CORE_GUIDE_FAQS[slug];
+  if (Array.isArray(direct)) return direct;
+  const id = typeof post === 'object' && post.id ? String(post.id) : '';
+  const mappedSlug = KNOWN_POST_SLUGS[id];
+  if (mappedSlug && Array.isArray(CORE_GUIDE_FAQS[mappedSlug])) {
+    return CORE_GUIDE_FAQS[mappedSlug];
+  }
+  return [];
 }
 

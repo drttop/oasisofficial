@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSite } from '../../context/SiteContext';
 import { Crown } from 'lucide-react';
+import { SITE_INFO } from '../../config/siteConfig';
 
 const FALLBACK_HERO_IMAGE = 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?auto=format&fm=webp&fit=crop&w=2000&q=80&ext=.webp';
 
@@ -118,7 +119,7 @@ export const HeroSection: React.FC = () => {
             <span className="text-slate-300 text-xs break-keep">최고급 알파드 리무진</span>
           </div>
           <div className="space-y-1">
-            <span className="text-[#E5B54F] font-bold block text-sm sm:text-base tracking-wide">10년 무사고</span>
+            <span className="text-[#E5B54F] font-bold block text-sm sm:text-base tracking-wide">{SITE_INFO.yearsSummary}</span>
             <span className="text-slate-300 text-xs break-keep">실시간 투명 정산 원칙</span>
           </div>
         </div>

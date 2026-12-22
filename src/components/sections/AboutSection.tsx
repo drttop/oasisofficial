@@ -2,6 +2,7 @@ import React from 'react';
 import { useSite } from '../../context/SiteContext';
 import { ShieldCheck, Sparkles, Award, CheckCircle2, ChevronLeft, Landmark, Image as ImageIcon } from 'lucide-react';
 import { navigateToPath } from '../../utils/navigation';
+import { SITE_INFO } from '../../config/siteConfig';
 
 interface AboutSectionProps {
   isStandalone?: boolean;
@@ -10,16 +11,16 @@ interface AboutSectionProps {
 export const AboutSection: React.FC<AboutSectionProps> = ({ isStandalone = false }) => {
   const { siteConfig, activeInfoModal, setActiveInfoModal, setActiveRoute } = useSite();
 
-  const title = siteConfig.aboutTitle || 'PAGCOR · GAB · PCSO 필리핀 정부 공인\n13년 현지 직영 VIP 공식 에이전트';
-  const subtitle = siteConfig.aboutSubtitle || '오아시스는 필리핀 정부 산하 PAGCOR, GAB, PCSO 정식 공인 에이전트로서 마닐라 및 클락 메이저 카지노 복합리조트와 직통 파트너십을 맺고 13년간 축적된 압도적인 현지 직영 케어 솔루션을 제공합니다.';
-  const heading = siteConfig.aboutStoryHeading || '“13년의 현지 운영 노하우, 완벽한 현지 밀착 케어로 완성합니다”';
-  const para1 = siteConfig.aboutStoryParagraph1 || '오아시스 공식 에이전트는 2011년 설립 이래 13년간 필리핀 현지에서 직접 상주하며 단 한 건의 사고 없는 무결점 VIP 운영을 고수해 왔습니다. 필리핀 정부 게이밍 규제기관(PAGCOR), 필리핀 경기감독위원회(GAB), 필리핀 자선복권공사(PCSO)와의 공식 파트너십을 통해 법적 리스크 없는 100% 안전한 여정을 보장합니다.';
-  const para2 = siteConfig.aboutStoryParagraph2 || '단순한 중개를 넘어 마닐라(오카다, 솔레어, 시티오브드림즈) 및 클락(한 카지노, 디하이츠, 로이스) 현지 법인 인프라를 바탕으로, 공항 VIP 패스트트랙 입국부터 최고급 의전 차량, 5성급 스위트룸 무료 바우처, 전담 한국인 매니저의 24시간 현지 밀착 케어까지 원스톱으로 책임집니다.';
-  const highlight = siteConfig.aboutStoryHighlight || '■ 오아시스 핵심 보증: PAGCOR · GAB · PCSO 정부 부처 공인 정식 라이센스 보유 | 13년 무사고 신뢰 | 100% 실시간 투명 전산 정산 | 완벽한 1:1 고객 프라이버시 보호';
+  const title = siteConfig.aboutTitle || `필리핀 공인 ${SITE_INFO.operatingYears} 공식 에이전트`;
+  const subtitle = siteConfig.aboutSubtitle || `오아시스는 ${SITE_INFO.partnerCredentialLabel}로서 마닐라 및 클락 메이저 카지노 복합리조트와 직통 파트너십을 맺고 ${SITE_INFO.operatingYears} 축적된 현지 직영 케어 솔루션을 제공합니다.`;
+  const heading = siteConfig.aboutStoryHeading || `“${SITE_INFO.operatingYears} 노하우, 완벽한 현지 밀착 케어로 완성합니다”`;
+  const para1 = siteConfig.aboutStoryParagraph1 || `오아시스 공식 에이전트는 ${SITE_INFO.foundedYear}년 설립 이래 ${SITE_INFO.operatingYears}으로 필리핀 현지에 상주하며 ${SITE_INFO.yearsSummary} 운영 원칙을 고수해 왔습니다. ${SITE_INFO.licenseNumber} 기준에 맞춰 투명하고 안전한 여정을 지원합니다.`;
+  const para2 = siteConfig.aboutStoryParagraph2 || '단순한 중개를 넘어 마닐라(오카다, 솔레어, 시티오브드림즈, 뉴포트월드, 웨스트사이드시티) 및 클락(한 카지노) 현지 인프라를 바탕으로, 공항 VIP 패스트트랙 입국부터 최고급 의전 차량, 5성급 스위트룸 무료 바우처, 전담 한국인 매니저의 24시간 현지 밀착 케어까지 원스톱으로 책임집니다.';
+  const highlight = siteConfig.aboutStoryHighlight || `■ 오아시스 핵심 보증: ${SITE_INFO.partnerCredentialLabel} | ${SITE_INFO.yearsSummary} 신뢰 | 100% 실시간 투명 정산 | 완벽한 1:1 고객 프라이버시 보호`;
 
   const stats = [
     { number: siteConfig.aboutStat1Num || '13+', label: siteConfig.aboutStat1Label || '년 현지 직영 VIP 운영' },
-    { number: siteConfig.aboutStat2Num || '100%', label: siteConfig.aboutStat2Label || 'PAGCOR·GAB·PCSO 공인' },
+    { number: siteConfig.aboutStat2Num || '100%', label: siteConfig.aboutStat2Label || SITE_INFO.partnerCredentialLabel },
     { number: siteConfig.aboutStat3Num || '20,000+', label: siteConfig.aboutStat3Label || '누적 VIP 고객 현지 케어' },
     { number: siteConfig.aboutStat4Num || '24 / 7', label: siteConfig.aboutStat4Label || '한국인 베테랑 현지 상주' },
   ];
@@ -83,10 +84,10 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ isStandalone = false
                 </div>
                 <div className="space-y-1">
                   <p className="text-base sm:text-lg font-bold text-white tracking-wide">
-                    필리핀 공인 13년 현지 직영 공식 에이전트
+                    {SITE_INFO.operatingYears} 공식 VIP 에이전트
                   </p>
                   <p className="text-xs sm:text-sm text-slate-400">
-                    PAGCOR · GAB · PCSO 정식 라이센스 공인 파트너십
+                    {SITE_INFO.licenseNumber}
                   </p>
                 </div>
               </div>

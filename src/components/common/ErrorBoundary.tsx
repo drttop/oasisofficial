@@ -30,7 +30,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
   private handleReset = () => {
     this.setState({ hasError: false, error: null });
     if (typeof window !== 'undefined') {
-      window.location.href = window.location.pathname;
+      window.location.href = '/';
     }
   };
 

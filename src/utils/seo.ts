@@ -5,11 +5,13 @@ import { stripFormattingTags } from './postContent';
 import { KNOWN_THUMBS } from './knownThumbs';
 import {
   BRAND_NAME,
+  DEFAULT_SITE_SEO_TITLE,
   EDITORIAL_TEAM_NAME,
   SITE_URL,
   extractFirstContentImage,
   findPostBySlugOrId,
   formatSeoDescription,
+  getGuideFaqsForPost,
   getPostCanonicalUrl,
   getPostPath,
   getPostSlug,
@@ -223,8 +225,7 @@ export function applyPageSEO(
   try {
     const origin = SITE_URL;
     const brandName = siteConfig?.siteName || BRAND_NAME;
-    const defaultTitle =
-      siteConfig?.seoTitle || `${brandName} | 필리핀 마닐라 카지노 공식 VIP 에이전시`;
+    const defaultTitle = siteConfig?.seoTitle || DEFAULT_SITE_SEO_TITLE;
     const defaultDesc = normalizeSiteSeoDescription(
       siteConfig?.seoDescription || siteConfig?.subTitle || ''
     );
@@ -334,7 +335,15 @@ export function applyPageSEO(
         isExpired: Boolean(post.isExpired),
       });
 
-      const extractedFaqs = extractFaqItemsFromPost(post);
+      const guideFaqs = getGuideFaqsForPost(post);
+      const rawExtractedFaqs = extractFaqItemsFromPost(post);
+      const seenFaqQ = new Set<string>();
+      const extractedFaqs = [...guideFaqs, ...rawExtractedFaqs].filter((faq) => {
+        const key = String(faq?.question || '').trim();
+        if (!key || seenFaqQ.has(key)) return false;
+        seenFaqQ.add(key);
+        return true;
+      });
       const graph: any[] = [
         baseNodes.website,
         baseNodes.organization,
@@ -369,6 +378,7 @@ export function applyPageSEO(
       if (extractedFaqs.length > 0) {
         graph.push({
           '@type': 'FAQPage',
+          '@id': `${canonicalUrl}#faq`,
           mainEntity: extractedFaqs.map((f) => ({
             '@type': 'Question',
             name: f.question,
@@ -456,8 +466,8 @@ export function applyPageSEO(
         crumb: 'VIP 컨시어지 이용절차',
       },
       about: {
-        title: `오아시스 에이전시 소개 — 13년 필리핀 현지 직영 | ${brandName}`,
-        desc: 'PAGCOR·GAB·PCSO 공인 파트너십 기반 13년 무사고 필리핀 마닐라·클락 직영 VIP 에이전시 오아시스를 소개합니다.',
+        title: `오아시스 에이전시 소개 — ${SITE_CONFIG.operatingYears} | ${brandName}`,
+        desc: `${SITE_CONFIG.licenseNumber} 기반 ${SITE_CONFIG.yearsSummary} 필리핀 마닐라·클락 직영 VIP 에이전시 오아시스를 소개합니다.`,
         path: '/about/',
         crumb: '오아시스 소개',
       },

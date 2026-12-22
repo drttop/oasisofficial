@@ -10,7 +10,6 @@ import { Mail, Phone, MessageCircle, Send, Clock, ShieldCheck } from 'lucide-rea
 export const Footer: React.FC = () => {
   const {
     siteConfig,
-    setIsAdminOpen,
     setSelectedPost,
     setActiveInfoModal,
     setActiveRoute,
@@ -240,15 +239,6 @@ export const Footer: React.FC = () => {
             <a href="/sitemap.xml" className="text-slate-400 hover:text-white transition-colors">
               사이트맵
             </a>
-            <span className="text-slate-700">|</span>
-            <button
-              type="button"
-              onClick={() => setIsAdminOpen(true)}
-              className="text-slate-400 hover:text-white transition-colors text-xs font-semibold underline underline-offset-2 cursor-pointer"
-              title="관리자 설정"
-            >
-              관리자 모드
-            </button>
           </div>
         </div>
       </div>

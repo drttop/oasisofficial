@@ -290,6 +290,17 @@ const sanitizeConfig = (cfg: Partial<SiteConfig>): SiteConfig => {
   if (merged.aboutStoryHeading && (merged.aboutStoryHeading.includes('마닐라 공식 VIP') || merged.aboutStoryHeading === '“필리핀 마닐라 공식 VIP 에이전트”')) {
     merged.aboutStoryHeading = initialSiteConfig.aboutStoryHeading;
   }
+  // Upgrade legacy homepage SEO defaults to the current keyword-rich 80-char-safe values
+  if (!merged.seoTitle || merged.seoTitle.trim() === '오아시스 에이전시 | 필리핀 마닐라 카지노 공식 VIP 에이전시') {
+    merged.seoTitle = initialSiteConfig.seoTitle;
+  }
+  if (
+    !merged.seoDescription ||
+    merged.seoDescription.includes('필리핀 마닐라&클락 리조트 공식 VIP 에이전트') ||
+    merged.seoDescription.includes('오아시스 에이전시 - 필리핀 마닐라·클락 공식 VIP')
+  ) {
+    merged.seoDescription = initialSiteConfig.seoDescription;
+  }
   return merged;
 };
 
@@ -339,22 +350,46 @@ export const sanitizeSpots = (items: PhilippineTourSpot[]): PhilippineTourSpot[]
 };
 
 export const sanitizePosts = (items: PostItem[]): PostItem[] => {
+  if (!Array.isArray(items)) return [];
   return items
-    .filter((p) => p && p.category !== '공지사항' && !String(p.id).startsWith('notice-'))
+    .filter((p) => p && typeof p === 'object' && p.id && p.category !== '공지사항' && !String(p.id).startsWith('notice-'))
     .map((p) => {
-      let category = p.category;
+      let category = typeof p.category === 'string' ? p.category : '매거진';
       if (category === 'VIP매거진' || category === '커뮤니티') {
         category = '매거진';
       }
-      return {
+      const images = Array.isArray(p.images)
+        ? p.images.filter((u): u is string => typeof u === 'string' && u.length > 0)
+        : (typeof p.thumbnail === 'string' && p.thumbnail ? [p.thumbnail] : []);
+      const tags = Array.isArray(p.tags)
+        ? p.tags.filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
+        : [];
+      const content = typeof p.content === 'string' ? p.content : '';
+      const date = typeof p.date === 'string' ? p.date : '';
+      const title = normalizeEditorialCopy(typeof p.title === 'string' ? p.title : '');
+      const summary = normalizeEditorialCopy(typeof p.summary === 'string' ? p.summary : '');
+      const normalizedPost: PostItem = {
         ...p,
-        title: normalizeEditorialCopy(p.title || ''),
-        summary: normalizeEditorialCopy(p.summary || ''),
+        id: String(p.id),
+        title,
+        summary,
+        content,
+        date,
         category,
-        slug: getPostSlug(p),
-        author: normalizeEditorialAuthor(p.author),
+        thumbnail: typeof p.thumbnail === 'string' && p.thumbnail ? p.thumbnail : (images[0] || ''),
+        images,
+        tags,
+        viewCount: typeof p.viewCount === 'number' && !Number.isNaN(p.viewCount) ? p.viewCount : 0,
+        isPinned: Boolean(p.isPinned),
         isExpired: Boolean(p.isExpired),
+        author: normalizeEditorialAuthor(p.author),
+        mapLocation:
+          p.mapLocation && typeof p.mapLocation === 'object' && typeof p.mapLocation.query === 'string'
+            ? p.mapLocation
+            : undefined,
       };
+      normalizedPost.slug = getPostSlug(normalizedPost);
+      return normalizedPost;
     });
 };
 
@@ -469,7 +504,16 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return initialFAQs;
   });
 
-  const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [isAdminOpen, setIsAdminOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const cleanPath = (window.location.pathname || '/').replace(/\/+$/, '');
+      const params = new URLSearchParams(window.location.search);
+      return cleanPath === '/admin' || params.get('admin') === '1' || params.get('admin') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [isInquiryModalOpen, setIsInquiryModalOpen] = useState(false);
   const [activeRoute, setActiveRoute] = useState<AppRouteView>(() => {
     if (typeof window === 'undefined') return { type: 'home' };
@@ -482,6 +526,22 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     return parsed;
   });
+
+  const readSafeInitialPostsPool = (): PostItem[] => {
+    const safeInitials = sanitizePosts(initialPosts);
+    if (typeof window === 'undefined') return safeInitials;
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.POSTS);
+      if (!saved) return safeInitials;
+      const parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed) || parsed.length === 0) return safeInitials;
+      const sanitizedSaved = sanitizePosts(parsed);
+      const existingIds = new Set(sanitizedSaved.map((p) => p.id));
+      return [...sanitizedSaved, ...safeInitials.filter((p) => !existingIds.has(p.id))];
+    } catch {
+      return safeInitials;
+    }
+  };
 
   const [selectedPost, setSelectedPost] = useState<PostItem | null>(() => {
     if (typeof window === 'undefined') return null;
@@ -498,8 +558,7 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
               ? window.location.hash.replace('#post-', '')
               : null);
       if (targetKey) {
-        const saved = localStorage.getItem(STORAGE_KEYS.POSTS);
-        const postsList: PostItem[] = saved ? JSON.parse(saved) : initialPosts;
+        const postsList = readSafeInitialPostsPool();
         return findPostByIdOrAlias(postsList, targetKey) || null;
       }
     } catch {
@@ -525,8 +584,7 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
               : null);
       if (!targetKey) return false;
 
-      const saved = localStorage.getItem(STORAGE_KEYS.POSTS);
-      const postsList: PostItem[] = saved ? JSON.parse(saved) : initialPosts;
+      const postsList = readSafeInitialPostsPool();
       return !findPostByIdOrAlias(postsList, targetKey);
     } catch {
       return false;
@@ -844,25 +902,33 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
               decoded[k] = decodeFirestoreRestValue(v);
             }
             if (decoded.isDeleted) continue;
-            const resolvedPost: PostItem = {
+            const resolvedRaw: PostItem = {
               id: docId,
-              slug: decoded.slug || undefined,
-              title: decoded.title || '',
-              summary: decoded.summary || '',
-              content: decoded.content || '',
-              category: decoded.category === 'VIP매거진' || decoded.category === '커뮤니티' ? '매거진' : (decoded.category || '매거진'),
+              slug: typeof decoded.slug === 'string' ? decoded.slug : undefined,
+              title: typeof decoded.title === 'string' ? decoded.title : '',
+              summary: typeof decoded.summary === 'string' ? decoded.summary : '',
+              content: typeof decoded.content === 'string' ? decoded.content : '',
+              category: decoded.category === 'VIP매거진' || decoded.category === '커뮤니티' ? '매거진' : (typeof decoded.category === 'string' ? decoded.category : '매거진'),
               author: normalizeEditorialAuthor(decoded.author),
-              date: decoded.date || '',
-              thumbnail: decoded.thumbnail || (Array.isArray(decoded.images) && decoded.images[0]) || '',
-              images: Array.isArray(decoded.images) ? decoded.images : (decoded.thumbnail ? [decoded.thumbnail] : []),
-              tags: Array.isArray(decoded.tags) ? decoded.tags : [],
+              date: typeof decoded.date === 'string' ? decoded.date : '',
+              thumbnail: typeof decoded.thumbnail === 'string' ? decoded.thumbnail : ((Array.isArray(decoded.images) && typeof decoded.images[0] === 'string' ? decoded.images[0] : '') || ''),
+              images: Array.isArray(decoded.images)
+                ? decoded.images.filter((u: unknown): u is string => typeof u === 'string' && u.length > 0)
+                : (typeof decoded.thumbnail === 'string' && decoded.thumbnail ? [decoded.thumbnail] : []),
+              tags: Array.isArray(decoded.tags)
+                ? decoded.tags.filter((t: unknown): t is string => typeof t === 'string' && t.trim().length > 0)
+                : [],
               viewCount: typeof decoded.viewCount === 'number' && !isNaN(decoded.viewCount) ? decoded.viewCount : 392,
               isPinned: Boolean(decoded.isPinned),
               isExpired: Boolean(decoded.isExpired),
-              mapLocation: decoded.mapLocation || undefined,
-              createdAt: decoded.createdAt || 0,
+              mapLocation:
+                decoded.mapLocation && typeof decoded.mapLocation === 'object' && typeof decoded.mapLocation.query === 'string'
+                  ? decoded.mapLocation
+                  : undefined,
+              createdAt: typeof decoded.createdAt === 'number' ? decoded.createdAt : 0,
             };
-            resolvedPost.slug = getPostSlug(resolvedPost);
+            const [resolvedPost] = sanitizePosts([resolvedRaw]);
+            if (!resolvedPost) continue;
 
             if (!isCancelled) {
               setSelectedPost(resolvedPost);

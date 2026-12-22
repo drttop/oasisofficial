@@ -1,6 +1,6 @@
 import React from 'react';
 import { PostMapLocation } from '../types';
-import { getPostPath, normalizeEditorialCopy } from './slug';
+import { buildSemanticImageAlt, getPostPath, normalizeEditorialCopy } from './slug';
 
 /**
  * Utilities for parsing and rendering post body content with:
@@ -404,19 +404,35 @@ export const FormattedPostContent: React.FC<{
   images?: string[];
   defaultMap?: PostMapLocation;
   className?: string;
+  postTitle?: string;
+  postCategory?: string;
+  resortHint?: string;
   onImageClick?: (src: string) => void;
 }> = ({
   content,
   images = [],
   defaultMap,
   className = '',
+  postTitle = '',
+  postCategory = '',
+  resortHint = '',
 }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
 
   const html = React.useMemo(() => {
-    if (!content) return '';
-    return postContentToHtml(content, images, defaultMap, false /* viewer mode */);
-  }, [content, images, defaultMap]);
+    if (!content || typeof content !== 'string') return '';
+    try {
+      const safeImages = Array.isArray(images) ? images : [];
+      return postContentToHtml(content, safeImages, defaultMap, false /* viewer mode */, {
+        title: postTitle,
+        category: postCategory,
+        resortHint,
+      });
+    } catch (err) {
+      console.warn('[FormattedPostContent] Safe fallback triggered:', err);
+      return '';
+    }
+  }, [content, images, defaultMap, postTitle, postCategory, resortHint]);
 
   React.useEffect(() => {
     const el = containerRef.current;
@@ -474,11 +490,23 @@ export const FormattedPostContent: React.FC<{
  * - PC body portrait images: standardized to max 450px width, center aligned
  * - Zero gray background, no zoom distortion, pure crisp rendering
  */
-export function createViewerPhotoHtml(photoIndex: number, imageUrl: string, caption?: string): string {
-  const photoNum = photoIndex + 1;
-  const cleanAlt = caption ? caption.trim() : `필리핀 마닐라 클락 오아시스 VIP 리조트 공식 매거진 사진 ${photoNum}`;
+export function createViewerPhotoHtml(
+  photoIndex: number,
+  imageUrl: string,
+  caption?: string,
+  altContext?: { title?: string; category?: string; resortHint?: string }
+): string {
+  const rawAlt = buildSemanticImageAlt({
+    title: altContext?.title || '',
+    category: altContext?.category || '',
+    resortHint: altContext?.resortHint || '',
+    caption: caption || '',
+    index: photoIndex,
+  });
+  const cleanAlt = rawAlt.replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const safeSrc = String(imageUrl || '').replace(/"/g, '&quot;');
   return `<figure class="oasis-viewer-photo my-4 sm:my-8 w-full max-w-full lg:max-w-[760px] mx-auto text-center flex flex-col items-center justify-center bg-transparent">
-    <img src="${imageUrl}" alt="${cleanAlt}" class="oasis-post-gallery-img h-auto max-h-none lg:max-h-[850px] object-contain mx-auto rounded-xl sm:rounded-2xl transition-all duration-300 w-full lg:w-auto max-w-full block bg-transparent" style="background-color: transparent;" loading="lazy" decoding="async" onload="if(this.naturalHeight>this.naturalWidth){this.classList.add('is-portrait');if(this.parentElement)this.parentElement.classList.add('is-portrait');}" />
+    <img src="${safeSrc}" alt="${cleanAlt}" class="oasis-post-gallery-img h-auto max-h-none lg:max-h-[850px] object-contain mx-auto rounded-xl sm:rounded-2xl transition-all duration-300 w-full lg:w-auto max-w-full block bg-transparent" style="background-color: transparent;" loading="lazy" decoding="async" onload="if(this.naturalHeight>this.naturalWidth){this.classList.add('is-portrait');if(this.parentElement)this.parentElement.classList.add('is-portrait');}" />
     ${caption ? `<figcaption class="text-xs sm:text-sm text-slate-500 mt-2 px-4 text-center font-medium">${caption}</figcaption>` : ''}
   </figure>`;
 }
@@ -732,23 +760,25 @@ export function postContentToHtml(
   content: string,
   images: string[] = [],
   defaultMap?: PostMapLocation,
-  isEditorMode: boolean = false
+  isEditorMode: boolean = false,
+  altContext?: { title?: string; category?: string; resortHint?: string }
 ): string {
-  if (!content) return '<p><br></p>';
+  if (!content || typeof content !== 'string') return '<p><br></p>';
 
+  const safeImages = Array.isArray(images) ? images : [];
   const normalizedContent = isEditorMode ? content : normalizeEditorialCopy(content);
 
   // 1. Process inline Photo tags [사진1] ~ [사진6] (including when wrapped in paragraphs)
   let processed = normalizedContent.replace(
     /(?:<p[^>]*>\s*)?\[(?:사진|이미지|image|IMAGE)[_\s]*([1-9][0-9]*)\](?:\s*<\/p>)?/gi,
-    (match, p1) => {
+    (_match, p1) => {
       const photoNum = parseInt(p1, 10);
       const idx = photoNum - 1;
-      const imgUrl = images && images[idx] ? images[idx] : undefined;
+      const imgUrl = safeImages[idx] && typeof safeImages[idx] === 'string' ? safeImages[idx] : undefined;
       if (imgUrl) {
         return isEditorMode
           ? createVisualPhotoHtml(idx, imgUrl)
-          : createViewerPhotoHtml(idx, imgUrl);
+          : createViewerPhotoHtml(idx, imgUrl, undefined, altContext);
       }
       if (isEditorMode) {
         return `<p class="leading-relaxed text-slate-500 font-mono">[사진 ${photoNum} 미등록]</p>`;
@@ -1107,8 +1137,9 @@ export function htmlToPostContent(htmlOrElement: HTMLElement | string): string {
 export function renderPostContentToHtml(
   content: string,
   images: string[] = [],
-  defaultMap?: PostMapLocation
+  defaultMap?: PostMapLocation,
+  altContext?: { title?: string; category?: string; resortHint?: string }
 ): string {
-  return postContentToHtml(content, images, defaultMap, false /* viewer mode */);
+  return postContentToHtml(content, images, defaultMap, false /* viewer mode */, altContext);
 }
 

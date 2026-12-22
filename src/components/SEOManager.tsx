@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { useSite } from '../context/SiteContext';
-import { applyPageSEO, findPostByIdOrAlias } from '../utils/seo';
+import { applyPageSEO, findPostByIdOrAlias, setMetaTag } from '../utils/seo';
 import { getPostSlug } from '../utils/slug';
 import { navigateToPath, navigateToSection, KNOWN_SECTIONS, parsePathnameToRoute } from '../utils/navigation';
 import { hasBoardRestoreScroll } from '../utils/boardState';
@@ -46,6 +46,19 @@ export const SEOManager: React.FC = () => {
     const parsedRoute = parsePathnameToRoute(window.location.pathname, window.location.search);
     const editParam = params.get('edit');
     const actionParam = params.get('action');
+    const cleanPath = (window.location.pathname || '/').replace(/\/+$/, '');
+    const isAdminRoute = cleanPath === '/admin' || params.get('admin') === '1' || params.get('admin') === 'true';
+
+    // Hidden Admin route (/admin/ or ?admin=1)
+    if (isAdminRoute && !initialCheckedRef.current) {
+      initialCheckedRef.current = true;
+      setIsAdminOpen(true);
+      setMetaTag('robots', 'noindex, nofollow');
+      setMetaTag('googlebot', 'noindex, nofollow');
+      setMetaTag('yeti', 'noindex, nofollow');
+      setMetaTag('naverbot', 'noindex, nofollow');
+      return;
+    }
 
     // Admin Editor routes
     if ((editParam || actionParam === 'edit') && posts.length > 0 && !initialCheckedRef.current) {
@@ -248,6 +261,20 @@ export const SEOManager: React.FC = () => {
         window.history[useReplace ? 'replaceState' : 'pushState']({ route: mappedRoute }, '', targetPath);
       }
       applyPageSEO(mappedRoute, null, siteConfig, faqs);
+      return;
+    }
+
+    // Hidden Admin Route (/admin/ or ?admin=1) - keep URL & noindex
+    const cleanCurrentPath = (window.location.pathname || '/').replace(/\/+$/, '');
+    const isHiddenAdminUrl =
+      cleanCurrentPath === '/admin' ||
+      currentParams.get('admin') === '1' ||
+      currentParams.get('admin') === 'true';
+    if (isHiddenAdminUrl) {
+      setMetaTag('robots', 'noindex, nofollow');
+      setMetaTag('googlebot', 'noindex, nofollow');
+      setMetaTag('yeti', 'noindex, nofollow');
+      setMetaTag('naverbot', 'noindex, nofollow');
       return;
     }
 

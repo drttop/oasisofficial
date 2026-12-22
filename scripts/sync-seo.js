@@ -18,6 +18,7 @@ import {
   getPostCanonicalUrl,
   normalizeEditorialCopy,
   normalizeEditorialAuthor,
+  DEFAULT_SITE_SEO_TITLE,
   normalizeSiteSeoDescription,
 } from '../src/utils/seoCore.js';
 
@@ -350,30 +351,22 @@ ${ssrArticles}
       indexHtml = indexHtml.replace(ssrContentRegex, () => newSsrContent);
     }
 
-    // Meaningful semantic noscript fallback (strictly 0 <h1> tags)
+    // Concise essential noscript fallback (strictly 0 <h1> tags, no admin links)
     const noscriptRegex = /<noscript id="seo-crawlable-fallback">[\s\S]*?<\/noscript>/;
     const newNoscript = `<noscript id="seo-crawlable-fallback">
-      <section aria-label="${escapeHtml(targetSiteName)} 공식 안내" style="max-width:960px;margin:24px auto;padding:24px;font-family:-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans-serif;color:#1e293b;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
-        <h2 style="font-size:20px;font-weight:800;margin:0 0 10px;color:#0f172a;">${escapeHtml(targetSiteName)} | 필리핀 마닐라 · 클락 공식 VIP 컨시어지</h2>
-        <p style="font-size:14px;line-height:1.7;margin:0 0 16px;color:#334155;">
-          ${escapeHtml(targetSiteName)}는 필리핀 마닐라 엔터테인먼트 시티와 뉴포트 시티, 클락 경제자유구역의 주요 5성급 복합 카지노 리조트와 정식 협력하여 VIP 객실 프리룸, 공항 패스트트랙, 전용 의전 차량, 24시간 한국인 전담 케어 서비스를 제공합니다.
+      <section aria-label="${escapeHtml(targetSiteName)} 공식 안내" style="max-width:960px;margin:24px auto;padding:20px 24px;font-family:-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans-serif;color:#1e293b;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
+        <h2 style="font-size:18px;font-weight:800;margin:0 0 8px;color:#0f172a;">${escapeHtml(targetSiteName)} — 필리핀 마닐라 공식 VIP 에이전시</h2>
+        <p style="font-size:14px;line-height:1.65;margin:0 0 12px;color:#334155;">오카다·솔레어·COD·뉴포트월드·웨스트사이드시티 공식 파트너십 기반 공항 픽업, 5성급 프리룸 및 1:1 전담 케어 안내.</p>
+        <p style="font-size:13px;line-height:1.8;margin:0;">
+          <a href="${SITE_URL}/about/" style="color:#30308A;">에이전시 소개</a> ·
+          <a href="${SITE_URL}/promotions/" style="color:#30308A;">VIP 프로모션</a> ·
+          <a href="${SITE_URL}/concierge/" style="color:#30308A;">이용절차</a> ·
+          <a href="${SITE_URL}/community/" style="color:#30308A;">커뮤니티 매거진</a> ·
+          <a href="${SITE_URL}/privacy/" style="color:#30308A;">개인정보처리방침</a> ·
+          <a href="${SITE_URL}/terms/" style="color:#30308A;">이용약관</a>
+          <br />
+          공식 문의: tony530421@gmail.com · 카카오톡 oasis66 · 텔레그램 @oasis46
         </p>
-        <nav aria-label="주요 페이지 및 제휴 리조트 안내" style="margin-bottom:16px;">
-          <h3 style="font-size:15px;font-weight:700;margin:0 0 8px;color:#0f172a;">주요 제휴 리조트</h3>
-          <ul style="margin:0 0 12px;padding-left:18px;line-height:1.8;font-size:14px;">
-            <li><a href="${SITE_URL}/resorts/okada-manila/" style="color:#30308A;">오카다 마닐라 VIP 가이드</a></li>
-            <li><a href="${SITE_URL}/resorts/solaire/" style="color:#30308A;">솔레어 리조트 VIP 가이드</a></li>
-            <li><a href="${SITE_URL}/resorts/city-of-dreams/" style="color:#30308A;">시티오브드림즈 마닐라 VIP 가이드</a></li>
-            <li><a href="${SITE_URL}/resorts/newport-world/" style="color:#30308A;">뉴포트월드 리조트 VIP 가이드</a></li>
-            <li><a href="${SITE_URL}/resorts/westside-city/" style="color:#30308A;">웨스트사이드시티 리조트 VIP 가이드</a></li>
-          </ul>
-          <h3 style="font-size:15px;font-weight:700;margin:0 0 8px;color:#0f172a;">서비스 메뉴 및 공식 문의</h3>
-          <ul style="margin:0;padding-left:18px;line-height:1.8;font-size:14px;">
-            <li><a href="${SITE_URL}/about/" style="color:#30308A;">에이전시 소개</a> · <a href="${SITE_URL}/promotions/" style="color:#30308A;">VIP 프로모션</a> · <a href="${SITE_URL}/concierge/" style="color:#30308A;">이용절차 및 컨시어지</a> · <a href="${SITE_URL}/community/" style="color:#30308A;">커뮤니티 매거진</a></li>
-            <li><a href="${SITE_URL}/privacy/" style="color:#30308A;">개인정보처리방침</a> · <a href="${SITE_URL}/terms/" style="color:#30308A;">이용약관</a></li>
-            <li>공식 이메일주소: tony530421@gmail.com · 카카오톡 oasis66 · 텔레그램 @oasis46 (24시간 운영)</li>
-          </ul>
-        </nav>
       </section>
     </noscript>`;
 
@@ -386,12 +379,14 @@ ${ssrArticles}
     indexHtml = indexHtml.replace(/<meta name="application-name" content=".*?" \/>/, () => `<meta name="application-name" content="${safeBrand}" />`);
     indexHtml = indexHtml.replace(/<meta name="apple-mobile-web-app-title" content=".*?" \/>/, () => `<meta name="apple-mobile-web-app-title" content="${safeBrand}" />`);
 
-    if (siteConfig && siteConfig.seoTitle) {
-      const safeSeoTitle = escapeHtml(siteConfig.seoTitle);
-      indexHtml = indexHtml.replace(/<title>.*?<\/title>/, () => `<title>${safeSeoTitle}</title>`);
-      indexHtml = indexHtml.replace(/<meta property="og:title" content=".*?" \/>/, () => `<meta property="og:title" content="${safeSeoTitle}" />`);
-      indexHtml = indexHtml.replace(/<meta name="twitter:title" content=".*?" \/>/, () => `<meta name="twitter:title" content="${safeSeoTitle}" />`);
-    }
+    const resolvedSeoTitle =
+      siteConfig && siteConfig.seoTitle && siteConfig.seoTitle.trim() !== '오아시스 에이전시 | 필리핀 마닐라 카지노 공식 VIP 에이전시'
+        ? siteConfig.seoTitle.trim()
+        : DEFAULT_SITE_SEO_TITLE;
+    const safeSeoTitle = escapeHtml(resolvedSeoTitle);
+    indexHtml = indexHtml.replace(/<title>.*?<\/title>/, () => `<title>${safeSeoTitle}</title>`);
+    indexHtml = indexHtml.replace(/<meta property="og:title" content=".*?" \/>/, () => `<meta property="og:title" content="${safeSeoTitle}" />`);
+    indexHtml = indexHtml.replace(/<meta name="twitter:title" content=".*?" \/>/, () => `<meta name="twitter:title" content="${safeSeoTitle}" />`);
 
     const normalizedSeoDesc = normalizeSiteSeoDescription(siteConfig?.seoDescription || '');
     const safeSeoDesc = escapeHtml(normalizedSeoDesc);
@@ -482,8 +477,35 @@ ${ssrArticles}
   writeFileSync(sitemapPath, fullSitemapXml, 'utf8');
   console.log(`✅ Successfully generated public/sitemap.xml (${1 + RESORT_SLUGS.length + staticPageEntries.length + indexablePosts.length} clean URLs).`);
 
-  // 5. Generate public/robots.txt (Allow: / + Sitemap)
-  const robotsTxt = `User-agent: *\nAllow: /\n\nUser-agent: Yeti\nAllow: /\n\nUser-agent: Googlebot\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
+  // 5. Generate public/robots.txt (Allow: / + Disallow admin paths + Sitemap)
+  const robotsTxt = [
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /admin',
+    'Disallow: /admin/',
+    'Disallow: /*?admin=',
+    'Disallow: /*?action=write',
+    'Disallow: /*?edit=',
+    '',
+    'User-agent: Yeti',
+    'Allow: /',
+    'Disallow: /admin',
+    'Disallow: /admin/',
+    'Disallow: /*?admin=',
+    'Disallow: /*?action=write',
+    'Disallow: /*?edit=',
+    '',
+    'User-agent: Googlebot',
+    'Allow: /',
+    'Disallow: /admin',
+    'Disallow: /admin/',
+    'Disallow: /*?admin=',
+    'Disallow: /*?action=write',
+    'Disallow: /*?edit=',
+    '',
+    `Sitemap: ${SITE_URL}/sitemap.xml`,
+    '',
+  ].join('\n');
   writeFileSync(robotsPath, robotsTxt, 'utf8');
   console.log('✅ Generated public/robots.txt.');
 

@@ -24,8 +24,12 @@ import {
   extractFirstContentImage,
   inferRelatedResorts,
   MAX_SITE_SEO_DESCRIPTION_LENGTH,
+  DEFAULT_SITE_SEO_TITLE,
   DEFAULT_SITE_SEO_DESCRIPTION,
   normalizeSiteSeoDescription,
+  buildSemanticImageAlt,
+  CORE_GUIDE_FAQS,
+  getGuideFaqsForPost,
 } from './seoCore';
 
 export {
@@ -53,8 +57,12 @@ export {
   extractFirstContentImage,
   inferRelatedResorts,
   MAX_SITE_SEO_DESCRIPTION_LENGTH,
+  DEFAULT_SITE_SEO_TITLE,
   DEFAULT_SITE_SEO_DESCRIPTION,
   normalizeSiteSeoDescription,
+  buildSemanticImageAlt,
+  CORE_GUIDE_FAQS,
+  getGuideFaqsForPost,
 };
 
 export function isValidResortSlug(value: string): value is ResortSlug {

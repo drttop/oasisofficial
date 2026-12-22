@@ -30,6 +30,8 @@ import {
 } from 'lucide-react';
 import { extractFaqItemsFromPost, getPostUrl } from '../../utils/seo';
 import {
+  buildSemanticImageAlt,
+  getGuideFaqsForPost,
   getPostPath,
   getPostSlug,
   inferRelatedResorts,
@@ -62,36 +64,48 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
   } = useSite();
   const [copied, setCopied] = useState(false);
 
-  // Active post state initialized with props, session cache, or context, and directly hydrated from Firestore for complete images
+  // Active post state initialized safely with props, session cache, or context, and hydrated from Firestore
   const [activePost, setActivePost] = useState<PostItem>(() => {
-    if (typeof window !== 'undefined' && post?.id) {
+    const safePostList = Array.isArray(posts) ? posts : [];
+    const basePost = post || ({} as PostItem);
+    const baseImgLen = Array.isArray(basePost.images) ? basePost.images.length : 0;
+    if (typeof window !== 'undefined' && basePost.id) {
       try {
-        const cached = sessionStorage.getItem(`oasis_full_post_${post.id}`);
+        const cached = sessionStorage.getItem(`oasis_full_post_${basePost.id}`);
         if (cached) {
           const parsed = JSON.parse(cached);
-          if (parsed && Array.isArray(parsed.images) && parsed.images.length > (post?.images?.length || 0)) {
-            return parsed;
+          if (parsed && typeof parsed === 'object' && Array.isArray(parsed.images) && parsed.images.length > baseImgLen) {
+            return {
+              ...basePost,
+              ...parsed,
+              images: parsed.images.filter((u: unknown): u is string => typeof u === 'string' && u.length > 0),
+              tags: Array.isArray(parsed.tags) ? parsed.tags.filter((t: unknown): t is string => typeof t === 'string') : [],
+              content: typeof parsed.content === 'string' ? parsed.content : (basePost.content || ''),
+            };
           }
         }
       } catch {}
     }
-    const matching = posts.find((p) => String(p.id) === String(post?.id));
-    if (matching && matching.images && matching.images.length > (post?.images?.length || 0)) {
+    const matching = safePostList.find((p) => p && String(p.id) === String(basePost.id));
+    if (matching && Array.isArray(matching.images) && matching.images.length > baseImgLen) {
       return matching;
     }
-    return post;
+    return basePost;
   });
 
   useEffect(() => {
-    const matching = posts.find((p) => String(p.id) === String(post?.id));
-    if (matching && matching.images && matching.images.length > (activePost?.images?.length || 0)) {
+    const safePostList = Array.isArray(posts) ? posts : [];
+    const matching = safePostList.find((p) => p && String(p.id) === String(post?.id));
+    const activeImgLen = Array.isArray(activePost?.images) ? activePost.images.length : 0;
+    const matchImgLen = Array.isArray(matching?.images) ? matching!.images.length : 0;
+    if (matching && matchImgLen > activeImgLen) {
       setActivePost(matching);
-    } else if (post && (!activePost || post.id !== activePost.id)) {
+    } else if (post && (!activePost || String(post.id) !== String(activePost.id))) {
       setActivePost(post);
     }
   }, [post, posts]);
 
-  // Direct fetch of full single post document from Firestore to ensure all images (img[0] ~ img[5]) load instantly!
+  // Direct fetch of full single post document from Firestore to ensure complete images & body content load safely
   useEffect(() => {
     if (!post?.id) return;
 
@@ -103,19 +117,39 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
         const snap = await fs.getDoc(docRef);
         if (!isCancelled && snap.exists()) {
           const data = snap.data();
-          if (data && Array.isArray(data.images) && data.images.length > 0) {
+          if (data && typeof data === 'object') {
+            const remoteImages = Array.isArray(data.images)
+              ? data.images.filter((u: unknown): u is string => typeof u === 'string' && u.length > 0)
+              : Array.isArray(post.images)
+              ? post.images
+              : [];
+            const remoteTags = Array.isArray(data.tags)
+              ? data.tags.filter((t: unknown): t is string => typeof t === 'string')
+              : Array.isArray(post.tags)
+              ? post.tags
+              : [];
             const enriched: PostItem = {
               ...post,
               ...data,
               id: snap.id,
-              images: data.images,
-              thumbnail: data.thumbnail || data.images[0] || post.thumbnail,
+              title: typeof data.title === 'string' ? data.title : (post.title || ''),
+              summary: typeof data.summary === 'string' ? data.summary : (post.summary || ''),
+              content: typeof data.content === 'string' ? data.content : (post.content || ''),
+              date: typeof data.date === 'string' ? data.date : (post.date || ''),
+              images: remoteImages,
+              tags: remoteTags,
+              thumbnail: data.thumbnail || remoteImages[0] || post.thumbnail || '',
+              viewCount: typeof data.viewCount === 'number' && !Number.isNaN(data.viewCount)
+                ? data.viewCount
+                : (typeof post.viewCount === 'number' ? post.viewCount : 0),
             };
-            try {
-              sessionStorage.setItem(`oasis_full_post_${post.id}`, JSON.stringify(enriched));
-            } catch {}
-            setActivePost(enriched);
-            setSelectedPost(enriched);
+            if (remoteImages.length > 0 || (typeof data.content === 'string' && data.content.length > (post.content?.length || 0))) {
+              try {
+                sessionStorage.setItem(`oasis_full_post_${post.id}`, JSON.stringify(enriched));
+              } catch {}
+              setActivePost(enriched);
+              setSelectedPost(enriched);
+            }
           }
         }
       } catch (err) {
@@ -152,17 +186,34 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
     );
   }
 
+  const safePostList = Array.isArray(posts) ? posts : [];
+  const safeContent = typeof activePost.content === 'string' ? activePost.content : '';
+  const safeTags = Array.isArray(activePost.tags)
+    ? activePost.tags.filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
+    : [];
   const isPromotion = activePost.category === '프로모션';
   const boardLabel = isPromotion ? 'VIP 프로모션' : '커뮤니티 매거진';
   const boardPath = isPromotion ? '/promotions/' : '/community/';
-  const postSlug = getPostSlug(activePost);
   const postPath = getPostPath(activePost);
   const postUrl = getPostUrl(activePost);
   const displayAuthor = normalizeEditorialAuthor(activePost.author);
-  const cleanTitle = normalizeEditorialCopy(activePost.title);
+  const cleanTitle = normalizeEditorialCopy(activePost.title || '오아시스 VIP 가이드');
   const cleanSummary = normalizeEditorialCopy(activePost.summary || '');
-  const extractedFaqs = extractFaqItemsFromPost(activePost);
-  const relatedResorts = inferRelatedResorts(activePost);
+  const guideFaqs = getGuideFaqsForPost(activePost);
+  const extractedRawFaqs = extractFaqItemsFromPost({ ...activePost, content: safeContent });
+  const seenFaqQ = new Set<string>();
+  const extractedFaqs = [...guideFaqs, ...extractedRawFaqs].filter((faq) => {
+    const key = String(faq?.question || '').trim();
+    if (!key || seenFaqQ.has(key)) return false;
+    seenFaqQ.add(key);
+    return true;
+  });
+  const relatedResorts = inferRelatedResorts({
+    ...activePost,
+    content: safeContent,
+    tags: safeTags,
+  });
+  const primaryResortHint = relatedResorts[0]?.name || '';
 
   const openPostRoute = (target: PostItem) => {
     const slug = getPostSlug(target);
@@ -229,19 +280,19 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
   };
 
   // Determine images to show strictly from activePost (with full images)
-  const rawImages = (activePost.images && activePost.images.length > 0)
-    ? activePost.images
-    : (activePost.thumbnail ? [activePost.thumbnail] : []);
+  const rawImages = Array.isArray(activePost.images) && activePost.images.length > 0
+    ? activePost.images.filter((img): img is string => typeof img === 'string' && img.length > 0)
+    : (activePost.thumbnail && typeof activePost.thumbnail === 'string' ? [activePost.thumbnail] : []);
 
   const displayImages: string[] = rawImages.slice(0, 6);
 
   // Detect which photos are placed inline in body with [사진1] ~ [사진6]
   const inlineImageIndices = new Set(
     displayImages
-      .map((_, idx) => (isPhotoInContent(activePost.content, idx) ? idx : -1))
+      .map((_, idx) => (isPhotoInContent(safeContent, idx) ? idx : -1))
       .filter((idx) => idx !== -1)
   );
-  const hasInlineMap = isMapInContent(activePost.content);
+  const hasInlineMap = isMapInContent(safeContent);
 
   // If NO photos were placed in the body with tags, show the top gallery
   const showTopGallery = inlineImageIndices.size === 0 && displayImages.length > 0;
@@ -250,22 +301,20 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
   const unplacedImages = displayImages.filter((_, idx) => !inlineImageIndices.has(idx));
 
   // Previous & Next posts navigation
-  const currentIndex = posts.findIndex((p) => String(p.id) === String(activePost.id));
-  const prevPost = currentIndex > 0 ? posts[currentIndex - 1] : null;
-  const nextPost = currentIndex >= 0 && currentIndex < posts.length - 1 ? posts[currentIndex + 1] : null;
+  const currentIndex = safePostList.findIndex((p) => p && String(p.id) === String(activePost.id));
+  const prevPost = currentIndex > 0 ? safePostList[currentIndex - 1] : null;
+  const nextPost = currentIndex >= 0 && currentIndex < safePostList.length - 1 ? safePostList[currentIndex + 1] : null;
 
   // Intercept click on in-article recommendation links for seamless SPA navigation
   const handleArticleBodyClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const link = (e.target as HTMLElement).closest('a[data-post-id]') as HTMLAnchorElement | null;
+    const link = (e.target as HTMLElement)?.closest?.('a[data-post-id]') as HTMLAnchorElement | null;
     if (link) {
       const targetPostId = link.getAttribute('data-post-id');
       if (targetPostId) {
-        e.preventDefault();
-        const targetPost = posts.find((p) => String(p.id) === String(targetPostId));
+        const targetPost = safePostList.find((p) => p && String(p.id) === String(targetPostId));
         if (targetPost) {
-          setSelectedPost(targetPost);
-          incrementPostView(targetPost.id);
-          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+          e.preventDefault();
+          openPostRoute(targetPost);
         }
       }
     }
@@ -424,7 +473,13 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
                   >
                     <img
                       src={imgSrc}
-                      alt={`${activePost.title} - 사진 ${idx + 1}`}
+                      alt={buildSemanticImageAlt({
+                        title: cleanTitle,
+                        category: activePost.category,
+                        resortHint: primaryResortHint,
+                        summary: cleanSummary,
+                        index: idx,
+                      })}
                       onLoad={(e) => {
                         const target = e.currentTarget;
                         if (target.naturalHeight > target.naturalWidth) {
@@ -458,14 +513,17 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
               onClick={handleArticleBodyClick}
             >
               <FormattedPostContent
-                content={activePost.content}
+                content={safeContent}
                 images={displayImages}
                 defaultMap={activePost.mapLocation}
+                postTitle={cleanTitle}
+                postCategory={activePost.category}
+                resortHint={primaryResortHint}
               />
             </div>
 
             {/* Dedicated Google Map Section if not placed inline in text */}
-            {activePost.mapLocation && !hasInlineMap && (
+            {activePost.mapLocation && activePost.mapLocation.query && !hasInlineMap && (
               <div className="pt-6 border-t border-slate-100 space-y-3">
                 <span className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
                   <MapPin className="w-4 h-4 text-[#30308A]" />
@@ -495,7 +553,13 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
                     >
                       <img
                         src={imgSrc}
-                        alt={`${cleanTitle} — 오아시스 VIP 상세 이미지 ${idx + 1}`}
+                        alt={buildSemanticImageAlt({
+                          title: cleanTitle,
+                          category: activePost.category,
+                          resortHint: primaryResortHint,
+                          summary: cleanSummary,
+                          index: idx,
+                        })}
                         onLoad={(e) => {
                           const target = e.currentTarget;
                           if (target.naturalHeight > target.naturalWidth) {
@@ -523,10 +587,10 @@ export const PostDetailPage: React.FC<PostDetailPageProps> = ({
             )}
 
             {/* Post Tags */}
-            {activePost.tags && activePost.tags.length > 0 && (
+            {safeTags.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 pt-6 border-t border-slate-100">
                 <Tag className="w-4 h-4 text-slate-400 mr-1" />
-                {activePost.tags.map((tag, idx) => (
+                {safeTags.map((tag, idx) => (
                   <span
                     key={idx}
                     className="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium hover:bg-slate-200 transition-colors"

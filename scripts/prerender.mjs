@@ -19,6 +19,8 @@ import {
   normalizeEditorialCopy,
   normalizeEditorialAuthor,
   normalizeSiteSeoDescription,
+  buildSemanticImageAlt,
+  getGuideFaqsForPost,
   inferRelatedResorts,
 } from '../src/utils/seoCore.js';
 
@@ -100,12 +102,22 @@ function cleanPostHtmlForSsr(post) {
   const images = Array.isArray(post.images) ? post.images : [];
   const title = post.title || '오아시스 에이전시 VIP 가이드';
 
+  const relatedForAlt = inferRelatedResorts(post);
+  const resortHint = relatedForAlt[0]?.name || '';
   // Replace [사진N] placeholders with semantic figures and concrete Korean alt text
   raw = raw.replace(/\[사진\s*(\d+)\]/g, (_m, numStr) => {
     const idx = Math.max(0, Number(numStr) - 1);
     const imgSrc = images[idx];
     if (!imgSrc || typeof imgSrc !== 'string' || imgSrc.startsWith('data:')) return '';
-    const altText = escapeHtml(`${title} - ${post.category || '매거진'} 상세 이미지 ${idx + 1}`);
+    const altText = escapeHtml(
+      buildSemanticImageAlt({
+        title,
+        category: post.category || '매거진',
+        resortHint,
+        summary: post.summary || '',
+        index: idx,
+      })
+    );
     return `<figure style="margin:20px 0;"><img src="${escapeHtml(imgSrc)}" alt="${altText}" style="max-width:100%;height:auto;border-radius:10px;" loading="lazy" /></figure>`;
   });
 
@@ -678,12 +690,12 @@ async function runPrerender() {
   // 5. Prerender /about/
   {
     const url = `${SITE_URL}/about/`;
-    const title = '오아시스 공식 VIP 에이전시 소개 · 13년 필리핀 현지 직영 | 오아시스 에이전시';
+    const title = `오아시스 공식 VIP 에이전시 소개 · ${SITE_CONFIG.operatingYears || '13년 현지 직영'} | 오아시스 에이전시`;
     const description =
-      'PAGCOR·GAB·PCSO 규정을 준수하는 필리핀 마닐라·클락 13년 현지 직영 공식 에이전트 오아시스 에이전시 소개 및 안전 운영 원칙을 확인하세요.';
+      `${SITE_CONFIG.licenseNumber} 기준 ${SITE_CONFIG.operatingYears || '13년 현지 직영'}·${SITE_CONFIG.yearsSummary || '13년 무사고'} 오아시스 에이전시 소개 및 안전 운영 원칙을 확인하세요.`;
     const mainHtml = `
           <nav aria-label="경로" style="font-size:13px;color:#64748b;margin-bottom:16px;"><a href="${SITE_URL}/" style="color:#30308A;">홈</a> &gt; <strong>에이전시 소개</strong></nav>
-          <h1 style="font-size:30px;font-weight:800;margin:0 0 14px;">필리핀 공인 13년 현지 직영 공식 에이전트, 오아시스 에이전시</h1>
+          <h1 style="font-size:30px;font-weight:800;margin:0 0 14px;">필리핀 공인 ${escapeHtml(SITE_CONFIG.operatingYears || '13년 현지 직영')} 공식 에이전트, 오아시스 에이전시</h1>
           <p style="margin:0 0 16px;">${escapeHtml(siteConfigData.aboutStoryParagraph1 || '')}</p>
           <p style="margin:0 0 24px;">${escapeHtml(siteConfigData.aboutStoryParagraph2 || '')}</p>
           <section style="margin-bottom:24px;">
@@ -853,7 +865,15 @@ async function runPrerender() {
       ? new Date(post.createdAt).toISOString()
       : new Date().toISOString();
 
-    const extractedFaqs = extractFaqFromPost(post);
+    const guideFaqs = getGuideFaqsForPost(post);
+    const rawExtractedFaqs = extractFaqFromPost(post);
+    const seenFaqQ = new Set();
+    const extractedFaqs = [...guideFaqs, ...rawExtractedFaqs].filter((f) => {
+      const qKey = String(f?.question || '').trim();
+      if (!qKey || seenFaqQ.has(qKey)) return false;
+      seenFaqQ.add(qKey);
+      return true;
+    });
     const relatedResorts = inferRelatedResorts(post);
     const relatedArticles = indexablePosts
       .filter((other) => other.id !== post.id)
@@ -894,6 +914,7 @@ async function runPrerender() {
     if (extractedFaqs.length > 0) {
       graph.push({
         '@type': 'FAQPage',
+        '@id': `${postUrl}#faq`,
         mainEntity: extractedFaqs.map((f) => ({
           '@type': 'Question',
           name: f.question,
@@ -994,7 +1015,34 @@ async function runPrerender() {
 
   const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n  <url>\n    <loc>${SITE_URL}/</loc>\n    <lastmod>${todayStr}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n    <image:image>\n      <image:loc>${SITE_URL}/logo.jpg</image:loc>\n      <image:title>${escapeXml(SITE_CONFIG.brandName)} 공식 로고</image:title>\n    </image:image>\n  </url>\n\n${resortSitemap.join('\n\n')}\n\n${staticSitemap.join('\n\n')}\n\n${postSitemap.join('\n\n')}\n</urlset>\n`;
 
-  const robotsTxt = `User-agent: *\nAllow: /\n\nUser-agent: Yeti\nAllow: /\n\nUser-agent: Googlebot\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
+  const robotsTxt = [
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /admin',
+    'Disallow: /admin/',
+    'Disallow: /*?admin=',
+    'Disallow: /*?action=write',
+    'Disallow: /*?edit=',
+    '',
+    'User-agent: Yeti',
+    'Allow: /',
+    'Disallow: /admin',
+    'Disallow: /admin/',
+    'Disallow: /*?admin=',
+    'Disallow: /*?action=write',
+    'Disallow: /*?edit=',
+    '',
+    'User-agent: Googlebot',
+    'Allow: /',
+    'Disallow: /admin',
+    'Disallow: /admin/',
+    'Disallow: /*?admin=',
+    'Disallow: /*?action=write',
+    'Disallow: /*?edit=',
+    '',
+    `Sitemap: ${SITE_URL}/sitemap.xml`,
+    '',
+  ].join('\n');
 
   writeFileSync(resolve(rootDir, 'public/sitemap.xml'), sitemapXml, 'utf8');
   writeFileSync(resolve(distDir, 'sitemap.xml'), sitemapXml, 'utf8');

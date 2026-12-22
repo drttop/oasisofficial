@@ -15,6 +15,9 @@ export const SITE_CONFIG = {
   englishBrandName: 'OASIS VIP AGENCY',
   siteUrl: 'https://oasis46.com',
   foundedYear: '2011',
+  operatingYears: '13년 현지 직영',
+  yearsSummary: '13년 무사고',
+  partnerCredentialLabel: 'PAGCOR 라이선스 리조트 공식 파트너',
 
   // 2. 작성자 및 에디토리얼 팀 일관성 설정 (혼용 방지용 공식 단일 명칭)
   editorialTeamName: '오아시스 공식 VIP 에디토리얼 팀',
@@ -56,5 +59,7 @@ export const SITE_CONFIG = {
     );
   },
 } as const;
+
+export const SITE_INFO = SITE_CONFIG;
 
 export type StaticSiteConfig = typeof SITE_CONFIG;

@@ -5,7 +5,6 @@ import { HeroSection } from './components/sections/HeroSection';
 import { BottomFloatingBar } from './components/BottomFloatingBar';
 import { SEOManager } from './components/SEOManager';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
-import { Settings } from 'lucide-react';
 import { navigateToPath, navigateToSection } from './utils/navigation';
 import { getPostSlug } from './utils/slug';
 import { getPostOriginBoard, hasBoardRestoreScroll } from './utils/boardState';
@@ -59,10 +58,6 @@ const TermsPage = React.lazy(() =>
   import('./components/pages/TermsPage').then((m) => ({ default: m.TermsPage }))
 );
 
-const preloadAdmin = () => {
-  import('./components/admin/AdminDashboard');
-};
-
 const PageLoader: React.FC<{ minHeight?: string }> = ({ minHeight = 'min-h-[50vh]' }) => (
   <div className={`${minHeight} flex items-center justify-center bg-slate-50`}>
     <div className="w-8 h-8 border-3 border-[#30308A] border-t-transparent rounded-full animate-spin" />
@@ -72,7 +67,6 @@ const PageLoader: React.FC<{ minHeight?: string }> = ({ minHeight = 'min-h-[50vh
 const MainAppContent: React.FC = () => {
   const {
     isAdminOpen,
-    setIsAdminOpen,
     selectedPost,
     setSelectedPost,
     isResolvingUrlPost,
@@ -203,9 +197,11 @@ const MainAppContent: React.FC = () => {
 
     if (selectedPost) {
       return (
-        <Suspense fallback={<PageLoader minHeight="min-h-[min(70vh,600px)]" />}>
-          <PostDetailPage post={selectedPost} onBack={handleBackToCommunity} />
-        </Suspense>
+        <ErrorBoundary key={`post-${selectedPost.id}`}>
+          <Suspense fallback={<PageLoader minHeight="min-h-[min(70vh,600px)]" />}>
+            <PostDetailPage post={selectedPost} onBack={handleBackToCommunity} />
+          </Suspense>
+        </ErrorBoundary>
       );
     }
 
@@ -334,23 +330,6 @@ const MainAppContent: React.FC = () => {
         {selectedCasino && <CasinoDetailModal />}
         {isAdminOpen && <AdminDashboard />}
       </Suspense>
-
-      {!isPostEditorOpen && (
-        <div className="fixed right-4 bottom-24 z-40 hidden sm:block">
-          <button
-            onClick={() => setIsAdminOpen(true)}
-            onMouseEnter={preloadAdmin}
-            onFocus={preloadAdmin}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-slate-900/90 hover:bg-slate-900 text-white text-xs font-bold shadow-xl border border-slate-700 backdrop-blur-md transition-all hover:scale-105 active:scale-95 group cursor-pointer"
-            title="관리자 CMS 대시보드 열기"
-            aria-label="관리자 CMS 대시보드 열기"
-            id="btn-floating-admin-cms"
-          >
-            <Settings className="w-3.5 h-3.5 text-[#E5B54F] group-hover:rotate-90 transition-transform duration-300" />
-            <span>관리자 CMS</span>
-          </button>
-        </div>
-      )}
     </div>
   );
 };

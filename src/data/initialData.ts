@@ -18,7 +18,7 @@ export const initialSiteConfig: SiteConfig = {
   "aboutStoryHighlight": " 하단박스",
   "promotionSubtitle": "특급 호텔 스위트룸 무료 숙박 바우처, 항공권 페이백, 롤링 1.5% 정산 등 오아시스 VIP 회원님만의 한정 혜택을 확인하세요.",
   "kakaoUrl": "https://open.kakao.com/o/pNldnRKi",
-  "seoDescription": "오아시스 에이전시 - 필리핀 마닐라&클락 리조트 공식 VIP 에이전트. 오카다, 솔레어, COD, 뉴포트 5성급 호텔 프리룸, 전용차량 픽업, 1:1 케어",
+  "seoDescription": "오아시스 에이전시 - 필리핀 마닐라·클락 공식 VIP. 오카다, 솔레어, COD, 뉴포트 5성급 호텔 프리룸, 전용차량 픽업, 1:1 케어",
   "casinoTitle": "필리핀 메이저 카지노 공식 제휴 라인업",
   "bannerBadge": "PHILIPPINES OFFICIAL CERTIFIED AGENCY",
   "navMenu1": "오아시스",

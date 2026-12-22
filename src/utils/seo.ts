@@ -15,6 +15,7 @@ import {
   getPostSlug,
   normalizeEditorialAuthor,
   normalizeEditorialCopy,
+  normalizeSiteSeoDescription,
 } from './slug';
 
 /**
@@ -224,10 +225,9 @@ export function applyPageSEO(
     const brandName = siteConfig?.siteName || BRAND_NAME;
     const defaultTitle =
       siteConfig?.seoTitle || `${brandName} | 필리핀 마닐라 카지노 공식 VIP 에이전시`;
-    const defaultDesc =
-      siteConfig?.seoDescription ||
-      siteConfig?.subTitle ||
-      `${brandName} - 필리핀 마닐라&클락 리조트 공식 VIP 에이전트. 오카다, 솔레어, COD, 뉴포트 5성급 호텔 프리룸, 전용차량 픽업, 1:1 케어`;
+    const defaultDesc = normalizeSiteSeoDescription(
+      siteConfig?.seoDescription || siteConfig?.subTitle || ''
+    );
     const defaultKeywords =
       siteConfig?.seoKeywords ||
       '오아시스 에이전시, 마닐라 오아시스에이전시, 필리핀 카지노, 마닐라 카지노, 클락 카지노, 오카다 마닐라, 솔레어 리조트, COD 카지노, 한 카지노, VIP 에이전시';

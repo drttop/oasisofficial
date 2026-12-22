@@ -518,3 +518,27 @@ export function inferRelatedResorts(post = {}) {
 
   return matched.slice(0, 3);
 }
+
+export const MAX_SITE_SEO_DESCRIPTION_LENGTH = 80;
+
+export const DEFAULT_SITE_SEO_DESCRIPTION =
+  '오아시스 에이전시 - 필리핀 마닐라·클락 공식 VIP. 오카다, 솔레어, COD, 뉴포트 5성급 호텔 프리룸, 전용차량 픽업, 1:1 케어';
+
+/**
+ * Ensures homepage meta/OG description stays strictly within Naver's 80-character limit
+ */
+export function normalizeSiteSeoDescription(rawDesc = '', maxLen = MAX_SITE_SEO_DESCRIPTION_LENGTH) {
+  const cleaned = String(rawDesc || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return DEFAULT_SITE_SEO_DESCRIPTION;
+  if (cleaned.length <= maxLen) return cleaned;
+
+  // Upgrade the legacy 86-char default cleanly without awkward truncation
+  if (cleaned.includes('필리핀 마닐라&클락 리조트 공식 VIP 에이전트')) {
+    return DEFAULT_SITE_SEO_DESCRIPTION;
+  }
+
+  return formatSeoDescription(cleaned, Math.min(maxLen, 78));
+}
+

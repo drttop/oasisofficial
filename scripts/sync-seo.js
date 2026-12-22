@@ -18,6 +18,7 @@ import {
   getPostCanonicalUrl,
   normalizeEditorialCopy,
   normalizeEditorialAuthor,
+  normalizeSiteSeoDescription,
 } from '../src/utils/seoCore.js';
 
 const rootDir = process.cwd();
@@ -392,12 +393,15 @@ ${ssrArticles}
       indexHtml = indexHtml.replace(/<meta name="twitter:title" content=".*?" \/>/, () => `<meta name="twitter:title" content="${safeSeoTitle}" />`);
     }
 
-    if (siteConfig && siteConfig.seoDescription) {
-      const safeSeoDesc = escapeHtml(siteConfig.seoDescription);
-      indexHtml = indexHtml.replace(/<meta name="description" content=".*?" \/>/, () => `<meta name="description" content="${safeSeoDesc}" />`);
-      indexHtml = indexHtml.replace(/<meta property="og:description" content=".*?" \/>/, () => `<meta property="og:description" content="${safeSeoDesc}" />`);
-      indexHtml = indexHtml.replace(/<meta name="twitter:description" content=".*?" \/>/, () => `<meta name="twitter:description" content="${safeSeoDesc}" />`);
-    }
+    const normalizedSeoDesc = normalizeSiteSeoDescription(siteConfig?.seoDescription || '');
+    const safeSeoDesc = escapeHtml(normalizedSeoDesc);
+    indexHtml = indexHtml.replace(/<meta name="description" content=".*?" \/>/, () => `<meta name="description" content="${safeSeoDesc}" />`);
+    indexHtml = indexHtml.replace(/<meta property="og:description" content=".*?" \/>/, () => `<meta property="og:description" content="${safeSeoDesc}" />`);
+    indexHtml = indexHtml.replace(/<meta name="twitter:description" content=".*?" \/>/, () => `<meta name="twitter:description" content="${safeSeoDesc}" />`);
+    indexHtml = indexHtml.replace(
+      /("@type":\s*"WebSite",[\s\S]*?"description":\s*)"[^"]*"/,
+      (_, prefix) => `${prefix}${JSON.stringify(normalizedSeoDesc)}`
+    );
 
     indexHtml = indexHtml.replace(
       /("@type":\s*(?:"(?:WebSite|Organization|TravelAgency)"|\[\s*"Organization"\s*,\s*"TravelAgency"\s*\]),[\s\S]*?"name":\s*)"[^"]*"/g,

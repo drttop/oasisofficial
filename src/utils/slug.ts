@@ -23,6 +23,9 @@ import {
   formatSeoDescription,
   extractFirstContentImage,
   inferRelatedResorts,
+  MAX_SITE_SEO_DESCRIPTION_LENGTH,
+  DEFAULT_SITE_SEO_DESCRIPTION,
+  normalizeSiteSeoDescription,
 } from './seoCore';
 
 export {
@@ -49,6 +52,9 @@ export {
   formatSeoDescription,
   extractFirstContentImage,
   inferRelatedResorts,
+  MAX_SITE_SEO_DESCRIPTION_LENGTH,
+  DEFAULT_SITE_SEO_DESCRIPTION,
+  normalizeSiteSeoDescription,
 };
 
 export function isValidResortSlug(value: string): value is ResortSlug {

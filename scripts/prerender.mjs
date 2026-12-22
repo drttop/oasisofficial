@@ -18,6 +18,7 @@ import {
   getPostCanonicalUrl,
   normalizeEditorialCopy,
   normalizeEditorialAuthor,
+  normalizeSiteSeoDescription,
   inferRelatedResorts,
 } from '../src/utils/seoCore.js';
 
@@ -155,9 +156,7 @@ function buildOrgGraphNode(siteConfigData, SITE_CONFIG) {
       caption: `${brand} 공식 로고`,
     },
     image: `${SITE_URL}/logo.jpg`,
-    description:
-      siteConfigData?.seoDescription ||
-      '필리핀 마닐라 및 클락 5성급 복합 카지노 리조트 공식 VIP 에이전시. 5성급 호텔 프리룸, 공항 패스트트랙, 전용 의전 차량 및 24시간 한국인 전담 케어를 제공합니다.',
+    description: normalizeSiteSeoDescription(siteConfigData?.seoDescription || ''),
     email,
     areaServed: [
       { '@type': 'Country', name: 'South Korea' },
@@ -398,9 +397,7 @@ async function runPrerender() {
   };
   const homeHtml = renderTemplatePage(templateHtml, {
     title: siteConfigData.seoTitle || `${SITE_CONFIG.brandName} | 필리핀 마닐라 카지노 공식 VIP 에이전시`,
-    description:
-      siteConfigData.seoDescription ||
-      '오아시스 에이전시 - 필리핀 마닐라&클락 리조트 공식 VIP 에이전트. 오카다, 솔레어, COD, 뉴포트 5성급 호텔 프리룸, 전용차량 픽업, 1:1 케어',
+    description: normalizeSiteSeoDescription(siteConfigData?.seoDescription || ''),
     canonicalUrl: `${SITE_URL}/`,
     image: `${SITE_URL}/logo.jpg`,
     ogType: 'website',
